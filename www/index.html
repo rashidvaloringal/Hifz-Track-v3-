@@ -2455,9 +2455,13 @@ const Report = {
         await new Promise(resolve => setTimeout(resolve, 250));
         const student = State.students.find(st => st.id === ids[i]);
         const title = "Hifz Report - " + (student ? student.name : "Student");
+        const reportNode = document.getElementById("reportPaper");
+        if (!reportNode || !reportNode.innerHTML.trim()) throw new Error("The report is empty. Render the report before saving PDF.");
         const styles = Array.from(document.querySelectorAll("style")).map(node => node.textContent).join("\n");
-        const printHtml = "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>" + styles + "@page{size:A4;margin:0}body{background:#fff!important;margin:0}.paper{width:210mm;min-height:297mm;box-shadow:none;margin:0;padding:14mm;}</style></head><body>" + document.getElementById("reportPaper").outerHTML + "</body></html>";
-        const result = await nativePrinter.print({ html: printHtml, title });
+        const printHtml = "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>" + styles +
+          "@page{size:A4;margin:0}html,body{width:210mm;min-height:297mm;background:#fff!important;color:#1a1a1a!important;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.paper{display:block!important;visibility:visible!important;opacity:1!important;width:210mm;min-height:297mm;box-sizing:border-box;background:#fff!important;color:#1a1a1a!important;box-shadow:none!important;margin:0!important;padding:14mm!important;overflow:visible!important}.paper .r-header,.paper .r-info,.paper table,.paper .summary,.paper .signs{display:block;visibility:visible;opacity:1}.paper .r-info{display:grid}.paper .summary{display:grid}.paper table{width:100%;border-collapse:collapse}.paper thead{display:table-header-group}.paper tr{break-inside:avoid;page-break-inside:avoid}" +
+          "</style></head><body>" + reportNode.outerHTML + "</body></html>";
+        const result = await nativePrinter.print({ html: printHtml, title, contentLength: printHtml.length });
         if (result && result.cancelled) break;
         if (i < ids.length - 1) await new Promise(resolve => setTimeout(resolve, 700));
       }
