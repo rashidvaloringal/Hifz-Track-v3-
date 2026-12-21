@@ -339,8 +339,8 @@ jobs:
               raise SystemExit("Unexpected application ID; refusing to create an incompatible update APK.")
           gradle = Path("android/app/build.gradle")
           text = gradle.read_text()
-          text, code = re.subn(r'versionCode\\s+\\d+', 'versionCode 4', text, count=1)
-          text, name = re.subn(r'versionName\\s+["\\'][^"\\']+["\\']', 'versionName "3.0.1"', text, count=1)
+          text, code = re.subn(r'versionCode\s+\d+', 'versionCode 4', text, count=1)
+          text, name = re.subn(r"versionName\s+['\"][^'\"]+['\"]", 'versionName "3.0.1"', text, count=1)
           if not code or not name:
               raise SystemExit("Could not safely set Android versionCode/versionName.")
           gradle.write_text(text)
