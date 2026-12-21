@@ -347,6 +347,8 @@ jobs:
                   int headerH = 64;
                   if (y + headerH + 65 > PAGE_H - 45) newPage();
                   drawReportTableHeader(categories, dateW, catW, headerH);
+                  // Reserve the header's vertical space before drawing the first date/data row.
+                  y += headerH;
 
                   java.util.LinkedHashMap<String, java.util.List<JSONObject>> grouped = new java.util.LinkedHashMap<>();
                   for (int i=0; i<lessons.length(); i++) {
@@ -364,7 +366,12 @@ jobs:
                           maxEntries = Math.max(maxEntries, count);
                       }
                       int rowH = Math.max(68, maxEntries * 48 + 16);
-                      if (y + rowH > PAGE_H - 70) { newPage(); y = 56; drawReportTableHeader(categories, dateW, catW, headerH); }
+                      if (y + rowH > PAGE_H - 70) {
+                          newPage();
+                          y = 56;
+                          drawReportTableHeader(categories, dateW, catW, headerH);
+                          y += headerH;
+                      }
                       float x = LEFT;
                       canvas.drawRect(x, y, x + dateW, y + rowH, stroke);
                       drawCellText(formatReportDate(date), x, y, dateW, rowH, 10, 0xff222222, false, false);
