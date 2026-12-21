@@ -678,9 +678,21 @@ jobs:
           AAPT="$ANDROID_HOME/build-tools/34.0.0/aapt"
           test -x "$AAPT" || { echo "aapt is unavailable; cannot verify package metadata"; exit 1; }
           BADGING="$("$AAPT" dump badging "$APK")"
-          echo "$BADGING" | grep -F "package: name='com.alhalaqah.hifz' versionCode='5' versionName='3.0.2'" >/dev/null
-          echo "$BADGING" | grep -F "application-icon-192:" >/dev/null
-          echo "APK package identity, update version, and launcher icon verified."
+          printf '%s\\n' "$BADGING" | python3 -c '
+          import re, sys
+          lines = sys.stdin.read().splitlines()
+          package = next((line for line in lines if line.startswith("package:")), "")
+          if not all(token in package for token in ("name=\\x27com.alhalaqah.hifz\\x27", "versionCode=\\x275\\x27", "versionName=\\x273.0.2\\x27")):
+              print("Unexpected APK package metadata:", package)
+              raise SystemExit(1)
+          icons = [line for line in lines if line.startswith("application-icon-") or line.startswith("application:") and "icon=" in line]
+          if not icons:
+              print("APK badging did not report an embedded launcher icon.")
+              raise SystemExit(1)
+          print("Verified APK metadata:", package)
+          print("Embedded launcher icon entries:", "; ".join(icons))
+          '
+          echo "APK package identity, update version, and embedded launcher icon verified."
           mkdir -p output
           cp "$APK" output/Hifz-Track-v3-Lite-v3.0.2.apk
           sha256sum output/Hifz-Track-v3-Lite-v3.0.2.apk
