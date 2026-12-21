@@ -2032,7 +2032,7 @@ const Lesson = {
       categoryId: catId,
       categoryName: cat?.name || catId,
       categoryLabel: cat?.label || "",
-      lessonDate: U.today(),
+      lessonDate: State.selectedLessonDate || U.today(),
       fromSurah: document.getElementById("lesFromSurah").value.trim(),
       fromAyah: Number(document.getElementById("lesFromAyah").value) || null,
       fromPage: Number(document.getElementById("lesFromPage").value) || null,
