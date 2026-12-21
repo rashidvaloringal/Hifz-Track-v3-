@@ -187,6 +187,25 @@ interface HifzDao {
     @Query("SELECT * FROM lessons WHERE studentId = :studentId ORDER BY lessonDate DESC, createdAt DESC")
     fun observeLessons(studentId: String): Flow<List<LessonEntity>>
 
+    @Query("SELECT * FROM lessons WHERE id = :id LIMIT 1")
+    suspend fun getLesson(id: String): LessonEntity?
+
+    @Query("SELECT * FROM marks WHERE studentId = :studentId AND mushafId = :mushafId AND page = :page")
+    suspend fun getMarks(studentId: String, mushafId: String, page: Int): List<MarkEntity>
+
+    @Query("DELETE FROM marks WHERE id = :id")
+    suspend fun deleteMark(id: String)
+
+    @Query("DELETE FROM marks WHERE studentId = :studentId AND mushafId = :mushafId AND page = :page")
+    suspend fun clearMarksForPage(studentId: String, mushafId: String, page: Int)
+
+    @Query("SELECT * FROM page_states WHERE studentId = :studentId AND mushafId = :mushafId LIMIT 1")
+    suspend fun getPageState(studentId: String, mushafId: String): PageStateEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putPageState(item: PageStateEntity)
+
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putMark(item: MarkEntity)
 
