@@ -77,6 +77,9 @@ class LegacyQuranAssets(private val context: Context) {
     fun loadPageTypeface(page: Int): Typeface =
         Typeface.createFromAsset(context.assets, root + LegacyAssetManifest.qcfFont(page))
 
+    fun loadIndoPakTypeface(): Typeface =
+        Typeface.createFromAsset(context.assets, root + LegacyAssetManifest.INDOPAK_FONT)
+
     fun openAudioIndexDatabase() =
         context.assets.open(root + LegacyAssetManifest.AUDIO_INDEX_DB)
 }
