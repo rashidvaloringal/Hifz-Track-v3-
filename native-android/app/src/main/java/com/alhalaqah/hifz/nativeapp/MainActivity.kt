@@ -198,7 +198,7 @@ class MainActivity : AppCompatActivity() {
                     val source = LegacyQuranAssets(this@MainActivity)
                     val rows = source.readMushafLines(requestedMushaf).filter { it.page == requestedPage }.sortedBy { it.line }
                     val words = source.readWords().associateBy { it.wordNumberAll }
-                    val font = if (requestedMushaf == "madani") source.loadPageTypeface(requestedPage) else null
+                    val font = if (requestedMushaf == "madani") source.loadPageTypeface(requestedPage) else source.loadIndoPakTypeface()
                     val rendered = rows.map { line ->
                         val first = line.rangeStart
                         val last = line.rangeEnd
