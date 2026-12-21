@@ -675,6 +675,12 @@ jobs:
           set -euo pipefail
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
+          AAPT="$ANDROID_HOME/build-tools/34.0.0/aapt"
+          test -x "$AAPT" || { echo "aapt is unavailable; cannot verify package metadata"; exit 1; }
+          BADGING="$("$AAPT" dump badging "$APK")"
+          echo "$BADGING" | grep -F "package: name='com.alhalaqah.hifz' versionCode='5' versionName='3.0.2'" >/dev/null
+          echo "$BADGING" | grep -F "application-icon-192:" >/dev/null
+          echo "APK package identity, update version, and launcher icon verified."
           mkdir -p output
           cp "$APK" output/Hifz-Track-v3-Lite-v3.0.2.apk
           sha256sum output/Hifz-Track-v3-Lite-v3.0.1.apk
