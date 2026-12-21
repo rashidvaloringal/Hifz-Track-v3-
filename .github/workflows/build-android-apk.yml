@@ -365,7 +365,7 @@ private void drawReportTable(JSONObject data) {
                       }
                       int rowH = Math.max(68, maxEntries * 48 + 16);
                       if (y + rowH > PAGE_H - 70) { newPage(); y = 56; drawReportTableHeader(categories, dateW, catW, headerH); }
-                      x = LEFT;
+                      float x = LEFT;
                       canvas.drawRect(x, y, x + dateW, y + rowH, stroke);
                       drawCellText(formatReportDate(date), x, y, dateW, rowH, 10, 0xff222222, false, false);
                       x += dateW;
