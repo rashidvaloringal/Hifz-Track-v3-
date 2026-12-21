@@ -272,9 +272,26 @@ jobs:
 
               private void drawCentered(String value, Paint paint, int width) {
                   if (value == null || value.trim().isEmpty()) return;
-                  // Center against the full printable page, not the old width argument.
-                  canvas.drawText(value, PAGE_W / 2f, y + paint.getTextSize(), paint);
-                  y += paint.getTextSize() + 13;
+                  TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+                  textPaint.setColor(paint.getColor());
+                  textPaint.setTextSize(paint.getTextSize());
+                  textPaint.setTypeface(paint.getTypeface());
+                  StaticLayout layout;
+                  int available = Math.max(100, (int)(RIGHT - LEFT));
+                  if (Build.VERSION.SDK_INT >= 23) {
+                      layout = StaticLayout.Builder.obtain(value, 0, value.length(), textPaint, available)
+                          .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                          .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
+                          .setIncludePad(false).build();
+                  } else {
+                      layout = new StaticLayout(value, textPaint, available, Layout.Alignment.ALIGN_CENTER, 1f, 0f, false);
+                  }
+                  if (y + layout.getHeight() > PAGE_H - 48) newPage();
+                  canvas.save();
+                  canvas.translate(LEFT, y);
+                  layout.draw(canvas);
+                  canvas.restore();
+                  y += layout.getHeight() + 9;
               }
 
               private void drawInfoCard(JSONObject data) {
