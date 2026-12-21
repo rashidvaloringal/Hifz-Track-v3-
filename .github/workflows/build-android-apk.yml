@@ -213,7 +213,7 @@ jobs:
                                                   JSObject result = new JSObject();
                                                   result.put("completed", job.isCompleted());
                                                   result.put("cancelled", job.isCancelled());
-                                                  if (job.isFailed()) result.put("error", job.getInfo().getStatus());
+                                                  if (job.isFailed()) result.put("error", "Android print job failed");
                                                   call.resolve(result);
                                                   view.destroy();
                                               } else {
