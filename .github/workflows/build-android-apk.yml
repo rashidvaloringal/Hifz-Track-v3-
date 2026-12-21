@@ -683,13 +683,13 @@ jobs:
           echo "APK package identity, update version, and launcher icon verified."
           mkdir -p output
           cp "$APK" output/Hifz-Track-v3-Lite-v3.0.2.apk
-          sha256sum output/Hifz-Track-v3-Lite-v3.0.1.apk
-          du -h output/Hifz-Track-v3-Lite-v3.0.1.apk
+          sha256sum output/Hifz-Track-v3-Lite-v3.0.2.apk
+          du -h output/Hifz-Track-v3-Lite-v3.0.2.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Hifz-Track-v3-Lite-v3.0.2-APK
-          path: output/Hifz-Track-v3-Lite-v3.0.1.apk
+          path: output/Hifz-Track-v3-Lite-v3.0.2.apk
           if-no-files-found: error
           retention-days: 30
