@@ -159,7 +159,7 @@ jobs:
           print("Native immersive full-screen plugin registered.")
           PY
 
-      - name: Add native Android PDF report printing
+      - name: Add native Android PDF document generation
         shell: bash
         run: |
           set -euo pipefail
@@ -167,84 +167,170 @@ jobs:
           cat > android/app/src/main/java/com/alhalaqah/hifz/ReportPrinterPlugin.java <<'JAVA'
           package com.alhalaqah.hifz;
 
-          import android.content.Context;
-          import android.print.PrintAttributes;
-          import android.print.PrintManager;
-          import android.webkit.WebView;
-          import android.webkit.WebViewClient;
-          import android.os.Handler;
-          import android.os.Looper;
-          import android.print.PrintJob;
+          import android.content.Intent;
+          import android.graphics.Canvas;
+          import android.graphics.Paint;
+          import android.graphics.Typeface;
+          import android.graphics.pdf.PdfDocument;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.text.Layout;
+          import android.text.StaticLayout;
+          import android.text.TextDirectionHeuristics;
+          import android.text.TextPaint;
+          import androidx.activity.result.ActivityResult;
           import com.getcapacitor.JSObject;
           import com.getcapacitor.Plugin;
           import com.getcapacitor.PluginCall;
           import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.ActivityCallback;
           import com.getcapacitor.annotation.CapacitorPlugin;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          import java.io.ByteArrayOutputStream;
+          import java.io.OutputStream;
+          import java.text.SimpleDateFormat;
+          import java.util.Date;
+          import java.util.Locale;
 
           @CapacitorPlugin(name = "ReportPrinter")
           public class ReportPrinterPlugin extends Plugin {
+              private byte[] pendingPdf;
+
               @PluginMethod
-              public void print(PluginCall call) {
-                  String html = call.getString("html");
-                  String title = call.getString("title", "Hifz Progress Report");
-                  if (html == null || html.trim().isEmpty()) {
-                      call.reject("Report content is empty");
-                      return;
+              public void savePdf(PluginCall call) {
+                  try {
+                      JSONObject report = call.getObject("report");
+                      String title = call.getString("title", "Hifz Progress Report");
+                      if (report == null) { call.reject("Report data is missing"); return; }
+                      JSONArray lessons = report.optJSONArray("lessons");
+                      if (lessons == null) lessons = new JSONArray();
+                      if (lessons.length() == 0) { call.reject("No lesson records to include in this report"); return; }
+                      pendingPdf = createPdf(report);
+                      if (pendingPdf.length < 500) { call.reject("PDF generation returned an empty document"); return; }
+                      Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                      intent.addCategory(Intent.CATEGORY_OPENABLE);
+                      intent.setType("application/pdf");
+                      intent.putExtra(Intent.EXTRA_TITLE, safeFileName(title) + ".pdf");
+                      startActivityForResult(call, intent, "savePdfResult");
+                  } catch (Exception ex) {
+                      call.reject("Could not create report PDF: " + ex.getMessage(), ex);
                   }
-                  getActivity().runOnUiThread(() -> {
-                      try {
-                          WebView printView = new WebView(getContext());
-                          printView.setBackgroundColor(android.graphics.Color.WHITE);
-                          printView.getSettings().setJavaScriptEnabled(false);
-                          printView.getSettings().setDefaultTextEncodingName("UTF-8");
-                          printView.getSettings().setTextZoom(100);
-                          final int[] printed = {0};
-                          printView.setWebViewClient(new WebViewClient() {
-                              @Override
-                              public void onPageFinished(WebView view, String url) {
-                                  if (printed[0]++ > 0) return;
-                                  new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                                      try {
-                                          view.measure(
-                                              android.view.View.MeasureSpec.makeMeasureSpec(1240, android.view.View.MeasureSpec.EXACTLY),
-                                              android.view.View.MeasureSpec.makeMeasureSpec(1754, android.view.View.MeasureSpec.EXACTLY));
-                                          view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
-                                          PrintManager manager = (PrintManager) getContext().getSystemService(Context.PRINT_SERVICE);
-                                          android.print.PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(title);
-                                          PrintJob job = manager.print(title, adapter, new PrintAttributes.Builder()
-                                              .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                                              .setResolution(new PrintAttributes.Resolution("hifz", "Hifz PDF", 300, 300))
-                                              .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
-                                              .build());
-                                          Handler handler = new Handler(Looper.getMainLooper());
-                                          Runnable watcher = new Runnable() {
-                                              @Override public void run() {
-                                                  if (job.isCompleted() || job.isFailed() || job.isCancelled()) {
-                                                      JSObject result = new JSObject();
-                                                      result.put("completed", job.isCompleted());
-                                                      result.put("cancelled", job.isCancelled());
-                                                      result.put("htmlLength", html.length());
-                                                      if (job.isFailed()) result.put("error", "Android print job failed");
-                                                      call.resolve(result);
-                                                      view.destroy();
-                                                  } else {
-                                                      handler.postDelayed(this, 750);
-                                                  }
-                                              }
-                                          };
-                                          handler.postDelayed(watcher, 750);
-                                      } catch (Exception ex) {
-                                          call.reject("Unable to open Android PDF print dialog", ex);
-                                          view.destroy();
-                                      }
-                                  }, 800);
-                              }
-                          });
-                          printView.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
-                      } catch (Exception ex) {
-                          call.reject("Unable to prepare report for PDF", ex);
+              }
+
+              @ActivityCallback
+              private void savePdfResult(PluginCall call, ActivityResult result) {
+                  if (result == null || result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null) {
+                      pendingPdf = null;
+                      JSObject cancelled = new JSObject(); cancelled.put("cancelled", true); call.resolve(cancelled); return;
+                  }
+                  Uri uri = result.getData().getData();
+                  if (uri == null || pendingPdf == null) { call.reject("No destination or PDF data was returned"); return; }
+                  try (OutputStream output = getContext().getContentResolver().openOutputStream(uri, "w")) {
+                      if (output == null) throw new IllegalStateException("Cannot open selected destination");
+                      output.write(pendingPdf); output.flush();
+                      JSObject resultData = new JSObject();
+                      resultData.put("saved", true);
+                      resultData.put("bytes", pendingPdf.length);
+                      resultData.put("uri", uri.toString());
+                      call.resolve(resultData);
+                  } catch (Exception ex) {
+                      call.reject("Could not write PDF to the selected location: " + ex.getMessage(), ex);
+                  } finally {
+                      pendingPdf = null;
+                  }
+              }
+
+              private byte[] createPdf(JSONObject data) throws Exception {
+                  final int pageW = 595, pageH = 842, left = 42, right = 553;
+                  PdfDocument pdf = new PdfDocument();
+                  Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  paint.setColor(0xff174f3e);
+                  paint.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+                  paint.setTextSize(19);
+                  int pageNo = 0;
+                  PdfDocument.Page page = null;
+                  Canvas canvas = null;
+                  int y = 0;
+                  int[] pageCounter = new int[]{0};
+                  class PageFlow {
+                      void newPage() {
+                          if (page != null) pdf.finishPage(page);
+                          PdfDocument.PageInfo info = new PdfDocument.PageInfo.Builder(pageW, pageH, ++pageCounter[0]).create();
+                          page = pdf.startPage(info); canvas = page.getCanvas(); y = 46;
+                          paint.setColor(0xff174f3e); paint.setTextSize(8); paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+                          canvas.drawText("HIFZ TRACK", left, 24, paint);
+                          canvas.drawText("Page " + pageCounter[0], 510, 24, paint);
+                          paint.setColor(0xffdddddd); canvas.drawLine(left, 32, right, 32, paint);
+                          y = 56;
                       }
-                  });
+                      void text(String value, float size, int color, boolean bold, boolean rtl, int gap) {
+                          if (value == null || value.trim().isEmpty()) return;
+                          TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+                          tp.setColor(color); tp.setTextSize(size);
+                          tp.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
+                          int width = right - left;
+                          StaticLayout layout;
+                          if (Build.VERSION.SDK_INT >= 23) {
+                              layout = StaticLayout.Builder.obtain(value, 0, value.length(), tp, width)
+                                  .setAlignment(rtl ? Layout.Alignment.ALIGN_OPPOSITE : Layout.Alignment.ALIGN_NORMAL)
+                                  .setTextDirection(rtl ? TextDirectionHeuristics.RTL : TextDirectionHeuristics.LTR)
+                                  .setIncludePad(false).build();
+                          } else {
+                              layout = new StaticLayout(value, tp, width, rtl ? Layout.Alignment.ALIGN_OPPOSITE : Layout.Alignment.ALIGN_NORMAL, 1f, 0f, false);
+                          }
+                          if (y + layout.getHeight() + gap > pageH - 42) newPage();
+                          canvas.save(); canvas.translate(left, y); layout.draw(canvas); canvas.restore();
+                          y += layout.getHeight() + gap;
+                      }
+                      void line() { paint.setColor(0xffb8c9c1); canvas.drawLine(left, y, right, y, paint); y += 10; }
+                  }
+                  PageFlow flow = new PageFlow();
+                  flow.newPage();
+                  String inst = data.optString("institution", "");
+                  if (!inst.isEmpty()) flow.text(inst, 18, 0xff174f3e, true, false, 3);
+                  flow.text(data.optString("reportTitle", "Hifz Progress Report"), 14, 0xff222222, true, false, 10);
+                  flow.text("Student: " + data.optString("studentName", "Student"), 11, 0xff222222, true, false, 4);
+                  flow.text("Roll: " + data.optString("roll", "-") + "    Class: " + data.optString("className", "-"), 9, 0xff333333, false, false, 4);
+                  flow.text("Mushaf: " + data.optString("mushaf", "-") + "    Period: " + data.optString("period", "All Records"), 9, 0xff333333, false, false, 4);
+                  flow.text("Generated: " + data.optString("generated", ""), 9, 0xff333333, false, false, 8);
+                  flow.line();
+                  JSONArray categories = data.optJSONArray("categories");
+                  JSONArray lessons = data.optJSONArray("lessons");
+                  if (categories == null) categories = new JSONArray();
+                  if (lessons == null) lessons = new JSONArray();
+                  flow.text("Lesson records (" + lessons.length() + ")", 12, 0xff174f3e, true, false, 8);
+                  for (int i = 0; i < lessons.length(); i++) {
+                      JSONObject lesson = lessons.optJSONObject(i);
+                      if (lesson == null) continue;
+                      String catName = lesson.optString("categoryName", lesson.optString("categoryId", ""));
+                      String range = lesson.optString("fromSurah", "-") + " " + lesson.optString("fromAyah", "") +
+                          " — " + lesson.optString("toSurah", "-") + " " + lesson.optString("toAyah", "");
+                      String pages = "Pages " + lesson.optString("fromPage", "-") + "–" + lesson.optString("toPage", "-");
+                      flow.text(lesson.optString("date", "") + "   |   " + catName, 9, 0xff174f3e, true, false, 2);
+                      flow.text(range + "   |   " + pages, 9, 0xff222222, false, false, 6);
+                  }
+                  flow.line();
+                  JSONObject summary = data.optJSONObject("summary");
+                  if (summary != null) {
+                      flow.text("Summary", 12, 0xff174f3e, true, false, 5);
+                      flow.text("Lessons: " + summary.optInt("lessons") + "    Pages: " + summary.optInt("pages") +
+                          "    Ghalat: " + summary.optInt("ghalat") + "    Tajweed: " + summary.optInt("tajweed"),
+                          10, 0xff222222, true, false, 12);
+                  }
+                  if (data.optBoolean("teacherSignature", true)) {
+                      flow.text("Teacher: " + data.optString("teacher", ""), 9, 0xff333333, false, false, 4);
+                      flow.text(data.optString("department", "Hifz Department"), 9, 0xff333333, false, false, 4);
+                  }
+                  if (page != null) pdf.finishPage(page);
+                  ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                  pdf.writeTo(buffer); pdf.close();
+                  return buffer.toByteArray();
+              }
+
+              private String safeFileName(String value) {
+                  String clean = value == null ? "Hifz-Report" : value.replaceAll("[\\\\/:*?\\"<>|]", "_").trim();
+                  return clean.isEmpty() ? "Hifz-Report" : clean;
               }
           }
           JAVA
@@ -255,12 +341,12 @@ jobs:
           if "ReportPrinterPlugin.class" not in s:
               s = s.replace(
                   "registerPlugin(ImmersiveModePlugin.class);",
-                  "registerPlugin(ImmersiveModePlugin.class);\n        registerPlugin(ReportPrinterPlugin.class);"
+                  "registerPlugin(ImmersiveModePlugin.class);\\n        registerPlugin(ReportPrinterPlugin.class);"
               )
-          if "ReportPrinterPlugin.class" not in s:
+          if "registerPlugin(ReportPrinterPlugin.class)" not in s:
               raise SystemExit("Could not register ReportPrinterPlugin")
           p.write_text(s)
-          print("Native Android PDF report printing registered.")
+          print("Native PdfDocument report generator registered.")
           PY
 
       - name: Apply the supplied SVG as the Android launcher icon
