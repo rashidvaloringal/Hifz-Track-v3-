@@ -2434,41 +2434,75 @@ const Report = {
   async print() {
     const sel = document.getElementById("repStudent");
     const selected = sel.value;
-    const nativePrinter = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ReportPrinter;
-    if (!nativePrinter) {
-      U.toast("PDF printing is available in the Android APK.");
-      try { window.print(); } catch (e) { console.error(e); }
+    const nativePdf = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ReportPrinter;
+    if (!nativePdf || typeof nativePdf.savePdf !== "function") {
+      U.toast("Native PDF saving is available in the Android APK.");
       return;
     }
-    const ids = selected === "all-separate"
-      ? State.students.map(st => st.id)
-      : [selected];
-    if (!ids.length || (ids.length === 1 && ids[0] === "all")) {
-      U.toast("Choose a student, or choose All Students (separate PDFs).");
-      return;
-    }
-    const original = sel.value;
+    const ids = selected === "all-separate" ? State.students.map(st => st.id) : [selected];
+    if (!ids.length) { U.toast("No students are available."); return; }
+    const rng = this.range();
+    const original = selected;
+    const categories = (State.settings.categories || []).map(c => ({ id:c.id, name:c.name || "", label:c.label || "" }));
+    const makeReport = (id) => {
+      const student = State.students.find(st => st.id === id);
+      const lessons = State.lessons.filter(l =>
+        (id === "all" || l.studentId === id) &&
+        (!rng.from || l.lessonDate >= rng.from) &&
+        (!rng.to || l.lessonDate <= rng.to)
+      ).slice().sort((a,b) => (a.lessonDate || "").localeCompare(b.lessonDate || ""));
+      const marks = State.marks.filter(m => id === "all" || m.studentId === id);
+      const pages = new Set(lessons.map(l => l.studentId + "_" + l.mushafId + "_" + (l.toPage || l.fromPage))).size;
+      return {
+        institution: State.settings.institution.name || "",
+        reportTitle: State.settings.report.title || "Hifz Progress Report",
+        studentName: student ? student.name : "All Students",
+        roll: student ? (student.roll || "-") : "All",
+        className: student ? (student.className || "-") : "-",
+        mushaf: student ? (CONFIG[student.mushafId]?.name || "-") : "All",
+        period: rng.from ? U.date(rng.from) + (rng.to ? " — " + U.date(rng.to) : "") : "All Records",
+        generated: U.date(U.today()),
+        categories,
+        lessons: lessons.map(l => ({
+          date:l.lessonDate || "",
+          categoryId:l.categoryId || "",
+          categoryName:l.categoryName || (categories.find(c => c.id === l.categoryId)?.label || l.categoryId || ""),
+          fromSurah:l.fromSurah || "-",
+          fromAyah:l.fromAyah || "",
+          toSurah:l.toSurah || l.fromSurah || "-",
+          toAyah:l.toAyah || l.fromAyah || "",
+          fromPage:l.fromPage || "-",
+          toPage:l.toPage || l.fromPage || "-"
+        })),
+        summary: {
+          lessons:lessons.length,
+          pages,
+          ghalat:marks.filter(m => m.type === "ghalat").length,
+          tajweed:marks.filter(m => m.type === "tajweed").length
+        },
+        teacherSignature: !!State.settings.report.teacherSignature,
+        teacher: State.settings.institution.teacher || "",
+        department: State.settings.institution.department || "Hifz Department"
+      };
+    };
     try {
       for (let i = 0; i < ids.length; i++) {
-        sel.value = ids[i];
-        await this.render();
-        await new Promise(resolve => setTimeout(resolve, 250));
-        const student = State.students.find(st => st.id === ids[i]);
-        const title = "Hifz Report - " + (student ? student.name : "Student");
-        const reportNode = document.getElementById("reportPaper");
-        if (!reportNode || !reportNode.innerHTML.trim()) throw new Error("The report is empty. Render the report before saving PDF.");
-        const styles = Array.from(document.querySelectorAll("style")).map(node => node.textContent).join("\n");
-        const printHtml = "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>" + styles +
-          "@page{size:A4;margin:0}html,body{width:210mm;min-height:297mm;background:#fff!important;color:#1a1a1a!important;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.paper{display:block!important;visibility:visible!important;opacity:1!important;width:210mm;min-height:297mm;box-sizing:border-box;background:#fff!important;color:#1a1a1a!important;box-shadow:none!important;margin:0!important;padding:14mm!important;overflow:visible!important}.paper .r-header,.paper .r-info,.paper table,.paper .summary,.paper .signs{display:block;visibility:visible;opacity:1}.paper .r-info{display:grid}.paper .summary{display:grid}.paper table{width:100%;border-collapse:collapse}.paper thead{display:table-header-group}.paper tr{break-inside:avoid;page-break-inside:avoid}" +
-          "</style></head><body>" + reportNode.outerHTML + "</body></html>";
-        const result = await nativePrinter.print({ html: printHtml, title, contentLength: printHtml.length });
+        const id = ids[i];
+        const report = makeReport(id);
+        if (!report.lessons.length) {
+          if (ids.length === 1) throw new Error("ഈ കാലയളവിൽ റിപ്പോർട്ട് ചെയ്യാനുള്ള പാഠരേഖകളില്ല.");
+          continue;
+        }
+        const student = State.students.find(st => st.id === id);
+        const title = "Hifz Report - " + (student ? student.name : "All Students");
+        const result = await nativePdf.savePdf({ title, report });
         if (result && result.cancelled) break;
-        if (i < ids.length - 1) await new Promise(resolve => setTimeout(resolve, 700));
+        if (!result || result.saved !== true || !result.bytes) throw new Error("PDF ഫയൽ സേവ് ചെയ്തതായി സ്ഥിരീകരിക്കാൻ കഴിഞ്ഞില്ല.");
       }
-      U.toast(selected === "all-separate" ? "Student PDF print dialogs opened one by one." : "PDF print dialog opened.");
+      U.toast(selected === "all-separate" ? "വിദ്യാർത്ഥികളുടെ PDF-കൾ സേവ് ചെയ്തു." : "PDF വിജയകരമായി സേവ് ചെയ്തു.");
     } catch (e) {
       console.error(e);
-      U.toast("Could not open PDF printing: " + (e.message || e));
+      U.toast("PDF സേവ് ചെയ്യാനായില്ല: " + (e.message || e));
     } finally {
       sel.value = original;
       await this.render();
