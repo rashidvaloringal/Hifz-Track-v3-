@@ -2380,13 +2380,14 @@ const Report = {
     if (t === "all") return { from:null, to:null };
     if (t === "custom") return { from:document.getElementById("repFrom").value, to:document.getElementById("repTo").value };
     const now = new Date();
-    if (t === "month") return { from:new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0,10), to:new Date(now.getFullYear(), now.getMonth()+1, 0).toISOString().slice(0,10) };
+    if (t === "month") { const fmt = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); return { from:fmt(new Date(now.getFullYear(), now.getMonth(), 1)), to:fmt(new Date(now.getFullYear(), now.getMonth()+1, 0)) }; }
     const d = new Date(now);
     const day = d.getDay();
     d.setDate(d.getDate() + (day === 0 ? -6 : 1 - day));
-    const from = d.toISOString().slice(0,10);
+    const fmt = v => v.getFullYear() + "-" + String(v.getMonth()+1).padStart(2,"0") + "-" + String(v.getDate()).padStart(2,"0");
+    const from = fmt(d);
     d.setDate(d.getDate() + 6);
-    return { from, to:d.toISOString().slice(0,10) };
+    return { from, to:fmt(d) };
   },
   async render() {
     const t = document.getElementById("repRange").value;
@@ -2395,7 +2396,7 @@ const Report = {
     const selId = document.getElementById("repStudent").value;
     const rng = this.range();
     let lessons = State.lessons.slice();
-    if (selId !== "all") lessons = lessons.filter(l => l.studentId === selId);
+    if (selId !== "all" && selId !== "all-separate") lessons = lessons.filter(l => l.studentId === selId);
     if (rng.from) lessons = lessons.filter(l => l.lessonDate >= rng.from);
     if (rng.to) lessons = lessons.filter(l => l.lessonDate <= rng.to);
     lessons.sort((a,b) => (a.lessonDate||"").localeCompare(b.lessonDate||""));
@@ -2417,7 +2418,7 @@ const Report = {
       }).join("");
       return "<tr><td>" + U.date(date) + "</td>" + cells + "</tr>";
     }).join("");
-    const marks = State.marks.filter(m => selId === "all" ? true : m.studentId === selId);
+    const marks = State.marks.filter(m => (selId === "all" || selId === "all-separate" || m.studentId === selId) && (!rng.from || (m.createdAt || "").slice(0,10) >= rng.from) && (!rng.to || (m.createdAt || "").slice(0,10) <= rng.to));
     const ghalat = marks.filter(m => m.type === "ghalat").length;
     const tajweed = marks.filter(m => m.type === "tajweed").length;
     const pages = new Set(lessons.map(l => l.studentId + "_" + l.mushafId + "_" + (l.toPage || l.fromPage))).size;
