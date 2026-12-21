@@ -194,37 +194,50 @@ jobs:
                   getActivity().runOnUiThread(() -> {
                       try {
                           WebView printView = new WebView(getContext());
+                          printView.setBackgroundColor(android.graphics.Color.WHITE);
                           printView.getSettings().setJavaScriptEnabled(false);
+                          printView.getSettings().setDefaultTextEncodingName("UTF-8");
+                          printView.getSettings().setTextZoom(100);
+                          final int[] printed = {0};
                           printView.setWebViewClient(new WebViewClient() {
                               @Override
                               public void onPageFinished(WebView view, String url) {
-                                  try {
-                                      PrintManager manager = (PrintManager) getContext().getSystemService(Context.PRINT_SERVICE);
-                                      android.print.PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(title);
-                                      PrintJob job = manager.print(title, adapter, new PrintAttributes.Builder()
-                                          .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
-                                          .setResolution(new PrintAttributes.Resolution("hifz", "Hifz PDF", 300, 300))
-                                          .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
-                                          .build());
-                                      Handler handler = new Handler(Looper.getMainLooper());
-                                      Runnable watcher = new Runnable() {
-                                          @Override public void run() {
-                                              if (job.isCompleted() || job.isFailed() || job.isCancelled()) {
-                                                  JSObject result = new JSObject();
-                                                  result.put("completed", job.isCompleted());
-                                                  result.put("cancelled", job.isCancelled());
-                                                  if (job.isFailed()) result.put("error", "Android print job failed");
-                                                  call.resolve(result);
-                                                  view.destroy();
-                                              } else {
-                                                  handler.postDelayed(this, 750);
+                                  if (printed[0]++ > 0) return;
+                                  new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                                      try {
+                                          view.measure(
+                                              android.view.View.MeasureSpec.makeMeasureSpec(1240, android.view.View.MeasureSpec.EXACTLY),
+                                              android.view.View.MeasureSpec.makeMeasureSpec(1754, android.view.View.MeasureSpec.EXACTLY));
+                                          view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
+                                          PrintManager manager = (PrintManager) getContext().getSystemService(Context.PRINT_SERVICE);
+                                          android.print.PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(title);
+                                          PrintJob job = manager.print(title, adapter, new PrintAttributes.Builder()
+                                              .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                                              .setResolution(new PrintAttributes.Resolution("hifz", "Hifz PDF", 300, 300))
+                                              .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                                              .build());
+                                          Handler handler = new Handler(Looper.getMainLooper());
+                                          Runnable watcher = new Runnable() {
+                                              @Override public void run() {
+                                                  if (job.isCompleted() || job.isFailed() || job.isCancelled()) {
+                                                      JSObject result = new JSObject();
+                                                      result.put("completed", job.isCompleted());
+                                                      result.put("cancelled", job.isCancelled());
+                                                      result.put("htmlLength", html.length());
+                                                      if (job.isFailed()) result.put("error", "Android print job failed");
+                                                      call.resolve(result);
+                                                      view.destroy();
+                                                  } else {
+                                                      handler.postDelayed(this, 750);
+                                                  }
                                               }
-                                          }
-                                      };
-                                      handler.postDelayed(watcher, 750);
-                                  } catch (Exception ex) {
-                                      call.reject("Unable to open Android PDF print dialog", ex);
-                                  }
+                                          };
+                                          handler.postDelayed(watcher, 750);
+                                      } catch (Exception ex) {
+                                          call.reject("Unable to open Android PDF print dialog", ex);
+                                          view.destroy();
+                                      }
+                                  }, 800);
                               }
                           });
                           printView.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
