@@ -75,6 +75,22 @@ jobs:
           print(f"QCF font files verified: 604/604 ({total / 1048576:.2f} MiB)")
           PY
 
+      - name: Validate application JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("www/index.html").read_text(encoding="utf-8")
+          scripts = source.split("<script>", 1)
+          if len(scripts) != 2:
+              raise SystemExit("Application script block not found")
+          script = scripts[1].split("</script>", 1)[0]
+          Path("/tmp/hifz-app.js").write_text(script, encoding="utf-8")
+          print("Extracted application JavaScript for syntax validation.")
+          PY
+          node --check /tmp/hifz-app.js
+
       - name: Install npm dependencies
         run: npm install --no-audit --no-fund
 
