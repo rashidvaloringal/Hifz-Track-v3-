@@ -134,16 +134,16 @@ input, select, textarea { font:inherit; outline:none; }
 .page-num-display { font-family:'Amiri',serif; font-size:14px; font-weight:700; color:#3b2c14; }
 
 .lines-grid { flex:1; display:flex; flex-direction:column; justify-content:space-between; direction:rtl; width:100%; margin:1px 0; position:relative; z-index:2; }
-.qline { height:calc(100%/15); min-height:5.8%; display:flex; align-items:center; justify-content:flex-start; column-gap:2px; white-space:nowrap; direction:rtl; position:relative; width:100%; padding:0 1px; overflow:visible; }
-.qline.centered { justify-content:center; gap:10px; }
+.qline { height:calc(100%/15); min-height:5.8%; display:block; text-align:justify; text-align-last:right; white-space:nowrap; direction:rtl; position:relative; width:100%; padding:0 1px; overflow:visible; }
+.qline.centered { display:flex; align-items:center; justify-content:center; text-align:center; gap:10px; }
 .madani-mode .qline { border-bottom:none; }
 .qudratullah-mode .qline { border-bottom:1px solid rgba(70,55,35,0.35); }
 .qudratullah-mode .qline:last-child { border-bottom:none; }
 
 .word {
-  font-size:clamp(16px, 2.35vh, 27px); line-height:1.1; color:var(--ink);
+  font-size:clamp(20px, 2.8vh, 32px); line-height:1.18; color:var(--ink);
   display:inline-block; font-family:'Amiri',serif; cursor:pointer;
-  padding:0 1.5px; border-radius:3px; transition:background 0.12s; position:relative;
+  padding:0 0.5px; border-radius:3px; transition:background 0.12s; position:relative;
 }
 .word:hover { background:rgba(0,107,84,0.08); }
 .word.jalalah { color:var(--jalalah-red) !important; font-weight:700; }
@@ -360,6 +360,27 @@ input, select, textarea { font:inherit; outline:none; }
 .splash-card p { font-size:11.5px; color:var(--text-3); line-height:1.6; margin-bottom:14px; }
 .splash-status { font-size:11px; color:var(--gold-400); font-weight:600; min-height:16px; margin-top:9px; }
 
+/* Full-screen Quran reading */
+.fullscreen-toggle { font-size:21px; min-width:34px; }
+#fullscreenExit {
+  display:none; position:fixed; top:8px; right:8px; z-index:1200;
+  width:42px; height:42px; border-radius:50%;
+  background:rgba(15,23,20,.82); color:#fff; border:1px solid rgba(255,255,255,.35);
+  font-size:24px; align-items:center; justify-content:center;
+}
+body.app-fullscreen .topbar, body.app-fullscreen .dock { display:none !important; }
+body.app-fullscreen .stage {
+  position:fixed; inset:0; z-index:1100; height:100vh; height:100dvh;
+  width:100vw; padding:0 !important; margin:0;
+}
+body.app-fullscreen .mushaf-sheet {
+  height:100%; max-height:100%; border-radius:0; outline:none;
+  padding:8px 14px 6px;
+}
+body.app-fullscreen #fullscreenExit { display:flex; }
+@media (max-width:1000px), (orientation:portrait) {
+  body.app-fullscreen .mushaf-sheet { padding:8px 14px 6px; }
+}
 @media (max-width:1000px), (orientation:portrait) {
   .mushaf-sheet.left-sheet { display:none !important; }
   .mushaf-sheet { width:100vw; max-width:100vw; aspect-ratio:auto; height:100%; border-left:none; border-right:none; outline-offset:1px; padding:6px 10px 4px; }
@@ -387,6 +408,8 @@ input, select, textarea { font:inherit; outline:none; }
 </style>
 </head>
 <body>
+
+<button id="fullscreenExit" onclick="UI.toggleFullscreen()" title="Exit full screen" aria-label="Exit full screen">×</button>
 
 <div class="splash" id="splash">
   <div class="splash-card">
@@ -432,6 +455,7 @@ input, select, textarea { font:inherit; outline:none; }
     <button class="icon-btn" onclick="Reader.next()">›</button>
   </div>
   <div class="tb-right">
+    <button class="icon-btn fullscreen-toggle" onclick="UI.toggleFullscreen()" title="Full screen" aria-label="Full screen">⛶</button>
     <button class="pill-btn" id="studentPill" onclick="Menus.toggleStudent(event)">
       <span>👤</span><span id="studentPillText">Student</span><span class="caret">▼</span>
     </button>
@@ -2475,6 +2499,21 @@ const Sync = {
 
 /* ===== UI ===== */
 const UI = {
+  async toggleFullscreen() {
+    const active = document.body.classList.contains("app-fullscreen");
+    if (active) {
+      document.body.classList.remove("app-fullscreen");
+      try { if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen(); } catch (e) {}
+      return;
+    }
+    document.body.classList.add("app-fullscreen");
+    try {
+      if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+    } catch (e) {
+      // CSS full-screen mode remains available when WebView denies the native request.
+    }
+    setTimeout(async () => { if (State.quranReady) await Reader.render(); }, 150);
+  },
   openDrawer() { document.getElementById("drawer").classList.add("open"); document.getElementById("drawerScrim").classList.add("open"); },
   closeDrawer() { document.getElementById("drawer").classList.remove("open"); document.getElementById("drawerScrim").classList.remove("open"); },
   closeModal(id) { document.getElementById(id).classList.remove("open"); }
