@@ -16,6 +16,9 @@ import com.alhalaqah.hifz.nativeapp.data.HifzDatabaseProvider
 import com.alhalaqah.hifz.nativeapp.data.StudentEntity
 import com.alhalaqah.hifz.nativeapp.data.StudentRepository
 import com.alhalaqah.hifz.nativeapp.data.ReadingStateRepository
+import com.alhalaqah.hifz.nativeapp.data.LegacyQuranAssets
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.alhalaqah.hifz.nativeapp.ui.MushafPageView
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -187,6 +190,35 @@ class MainActivity : AppCompatActivity() {
     private fun showEmptyPage() {
         pageView.submitPage(page.toString(), emptyList(), null)
         if (::pageLabel.isInitialized) renderLabelOnly()
+        lifecycleScope.launch {
+            val requestedPage = page
+            val requestedMushaf = mushafId
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val source = LegacyQuranAssets(this@MainActivity)
+                    val rows = source.readMushafLines(requestedMushaf).filter { it.page == requestedPage }.sortedBy { it.line }
+                    val words = source.readWords().associateBy { it.wordNumberAll }
+                    val font = if (requestedMushaf == "madani") source.loadPageTypeface(requestedPage) else null
+                    val rendered = rows.map { line ->
+                        val first = line.rangeStart
+                        val last = line.rangeEnd
+                        if (first == null || last == null) line.type.removePrefix("'").removeSuffix("'")
+                        else (first..last).mapNotNull { words[it] }
+                            .joinToString(" ") { if (requestedMushaf == "madani") it.qpcV1 else it.indopak }
+                    }
+                    Pair(rendered, font)
+                }
+            }
+            if (requestedPage == page && requestedMushaf == mushafId && result.isSuccess) {
+                val (rendered, font) = result.getOrThrow()
+                pageView.submitPage(requestedPage.toString(), rendered, font)
+                pageLabel.text = (selectedStudent?.name ?: "Select a student") +
+                    "  •  " + (if (requestedMushaf == "madani") "Madinah" else "Indo-Pak") +
+                    "  •  Page " + requestedPage
+            } else if (result.isFailure) {
+                pageLabel.text = "Quran page load error: " + (result.exceptionOrNull()?.message ?: "unknown")
+            }
+        }
     }
 
     private fun renderLabelOnly() {
