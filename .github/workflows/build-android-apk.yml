@@ -317,6 +317,8 @@ jobs:
               }
 
 private void drawReportTable(JSONObject data) {
+                  Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  stroke.setColor(0xffc9d0cc); stroke.setStyle(Paint.Style.STROKE); stroke.setStrokeWidth(0.8f);
                   JSONArray categories = data.optJSONArray("categories");
                   JSONArray lessons = data.optJSONArray("lessons");
                   if (categories == null) categories = new JSONArray();
@@ -375,6 +377,7 @@ private void drawReportTable(JSONObject data) {
               }
 
               private void drawSummary(JSONObject data) {
+                  if (y + 82 > PAGE_H - 48) newPage();
                   JSONObject summary = data.optJSONObject("summary");
                   if (summary == null) return;
                   String[] labels = {"Lessons", "Pages", "Ghalat", "Tajweed"};
