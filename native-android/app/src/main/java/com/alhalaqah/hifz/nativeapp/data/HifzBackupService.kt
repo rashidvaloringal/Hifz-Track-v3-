@@ -103,7 +103,7 @@ class HifzBackupService(private val context: Context, private val db: HifzDataba
         } }.also { rows -> require(rows.all { it.studentId in knownStudents }) }
         val markRows = (0 until marks.length()).map { i -> marks.getJSONObject(i).let { o ->
             MarkEntity(o.getString("id"),o.getString("studentId"),o.getString("mushafId"),o.getInt("page"),
-                o.getInt("wordNumberAll"),o.optString("verseKey"),o.getString("type"),o.optString("lessonId").ifBlank { null },
+                o.getInt("wordNumberAll"),o.optString("verseKey"),o.getString("type"),o.optString("lessonId").takeIf { it.isNotBlank() },
                 o.optLong("createdAt"),o.nullLong("updatedAt"))
         } }.also { rows -> require(rows.all { it.studentId in knownStudents && it.page in 1..610 }) }
         val drawingRows = (0 until drawings.length()).map { i -> drawings.getJSONObject(i).let { o ->
