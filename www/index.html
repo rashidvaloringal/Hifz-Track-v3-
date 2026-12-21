@@ -2187,7 +2187,7 @@ const Reader = {
     const el = document.getElementById("pageIndicator");
     if (el) el.textContent = String(State.currentPage);
   },
-  async renderWords(words, fontName, isIndo, isQcf) {
+  async renderWords(words, fontName, isIndo, isQcf, pageNum) {
     let html = "";
     for (const w of words) {
       if (!w) continue;
@@ -2199,7 +2199,7 @@ const Reader = {
       if (isJ) cls += " jalalah";
       const style = isQcf ? "font-family:'" + fontName + "','Amiri',serif;" : "";
       html += '<span class="' + cls + '" style="' + style + '" ' +
-        'data-word="' + w.id + '" data-verse="' + verseKey + '" ' +
+        'data-word="' + w.id + '" data-verse="' + verseKey + '" data-page="' + pageNum + '" ' +
         'onclick="Reader.wordClick(event, this)">' + U.esc(text) + '</span>';
     }
     return html;
@@ -2242,7 +2242,7 @@ const Reader = {
           const words = await DB.wordsRange(l.start, l.end);
           if (!l.is_centered && words.length <= 5) row.classList.add("centered");
           for (const w of words) if (!detectedSurah && w.surah) detectedSurah = w.surah;
-          row.innerHTML = await this.renderWords(words, fontName, isIndo, isQcf);
+          row.innerHTML = await this.renderWords(words, fontName, isIndo, isQcf, pageNum);
         } else {
           row.innerHTML = "&nbsp;";
         }
@@ -2358,7 +2358,7 @@ const Reader = {
     State.currentAyah = verse;
     const tool = State.currentTool;
     if (tool === "underline" || tool === "ghalat" || tool === "tajweed" || tool === "highlight" || tool === "eraser") {
-      await Marks.toggle(wordId, verse, State.currentPage);
+      await Marks.toggle(wordId, verse, Number(el.dataset.page) || State.currentPage);
       return;
     }
     if (State.settings.audio.enabled) AudioPlayer.play(verse);
