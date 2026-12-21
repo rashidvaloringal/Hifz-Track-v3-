@@ -120,7 +120,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun showStudentPanel() {
         lifecycleScope.launch {
-            val items = students.observeStudents()
             val snapshot = db.dao().allStudents()
             if (snapshot.isEmpty()) {
                 addStudent()
