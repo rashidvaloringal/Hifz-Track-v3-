@@ -87,6 +87,10 @@ input, select, textarea { font:inherit; outline:none; }
 }
 .tb-left { display:flex; align-items:center; gap:6px; flex-shrink:0; }
 .tb-center { display:flex; align-items:center; gap:4px; flex:1; justify-content:center; min-width:0; }
+.lesson-date-wrap { display:flex; align-items:center; gap:5px; padding:5px 8px; border:1px solid var(--border-2); border-radius:10px; background:var(--surface-2); color:var(--text-1); flex-shrink:0; }
+.lesson-date-picker { width:126px; max-width:18vw; min-width:105px; border:0; background:transparent; color:var(--text-1); font-size:11px; padding:2px; color-scheme:dark; }
+.lesson-date-picker::-webkit-calendar-picker-indicator { filter:invert(.85); }
+@media (max-width:640px) { .lesson-date-wrap { gap:2px; padding:4px; } .lesson-date-picker { width:104px; min-width:92px; font-size:10px; } }
 .tb-right { display:flex; align-items:center; gap:5px; flex-shrink:0; }
 .brand-mark {
   width:32px; height:32px; border-radius:8px;
@@ -455,6 +459,10 @@ body.app-fullscreen #fullscreenExit { display:flex; }
     <button class="icon-btn" onclick="Reader.next()">›</button>
   </div>
   <div class="tb-right">
+    <label class="lesson-date-wrap" title="Lesson date">
+      <span aria-hidden="true">📅</span>
+      <input id="lessonDatePicker" class="lesson-date-picker" type="date" aria-label="Lesson date">
+    </label>
     <button class="icon-btn fullscreen-toggle" onclick="UI.toggleFullscreen()" title="Full screen" aria-label="Full screen">⛶</button>
     <button class="pill-btn" id="studentPill" onclick="Menus.toggleStudent(event)">
       <span>👤</span><span id="studentPillText">Student</span><span class="caret">▼</span>
@@ -876,7 +884,7 @@ const State = {
   settings: structuredClone(DEFAULT_SETTINGS),
   students: [], assignments: [], lessons: [], marks: [], drawings: [],
   currentStudentId: null, currentMushaf: "madani", currentPage: 1,
-  currentTool: "underline", currentLessonId: null,
+  currentTool: "underline", currentLessonId: null, selectedLessonDate: U.today(),
   lastBoundary: null, currentAyah: null,
   quranReady: false, syncRunning: false,
   defaultCategoryId: null,
@@ -1357,6 +1365,15 @@ const Settings = {
     const $ = id => document.getElementById(id);
     State.settings.institution = { name:$("instName").value.trim(), runBy:$("instRunBy").value.trim(), address:$("instAddress").value.trim(), phone:$("instPhone").value.trim(), teacher:$("instTeacher").value.trim(), department:$("instDepartment").value.trim() };
     await this.save();
+    State.selectedLessonDate = U.today();
+    const lessonDatePicker = document.getElementById("lessonDatePicker");
+    if (lessonDatePicker) {
+      lessonDatePicker.value = State.selectedLessonDate;
+      lessonDatePicker.addEventListener("change", () => {
+        State.selectedLessonDate = lessonDatePicker.value || U.today();
+        U.toast("Lesson date: " + U.date(State.selectedLessonDate));
+      });
+    }
     document.getElementById("brandName").textContent = State.settings.institution.name || "Al-Halaqah";
     U.toast("Institution saved");
   },
@@ -1971,7 +1988,7 @@ const Lesson = {
       categoryId: catId,
       categoryName: cat?.name || catId,
       categoryLabel: cat?.label || "",
-      lessonDate: U.today(),
+      lessonDate: State.selectedLessonDate || U.today(),
       fromSurah: document.getElementById("lesStartSurah").value.trim(),
       fromAyah: Number(document.getElementById("lesStartAyah").value) || null,
       fromPage: Number(document.getElementById("lesStartPage").value) || null,
@@ -2455,6 +2472,7 @@ const Report = {
       const pages = new Set(lessons.map(l => l.studentId + "_" + l.mushafId + "_" + (l.toPage || l.fromPage))).size;
       return {
         institution: State.settings.institution.name || "",
+        runBy: State.settings.institution.runBy || "",
         reportTitle: State.settings.report.title || "Hifz Progress Report",
         studentName: student ? student.name : "All Students",
         roll: student ? (student.roll || "-") : "All",
