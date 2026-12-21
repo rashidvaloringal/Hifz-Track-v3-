@@ -134,7 +134,7 @@ input, select, textarea { font:inherit; outline:none; }
 .page-num-display { font-family:'Amiri',serif; font-size:14px; font-weight:700; color:#3b2c14; }
 
 .lines-grid { flex:1; display:flex; flex-direction:column; justify-content:space-between; direction:rtl; width:100%; margin:1px 0; position:relative; z-index:2; }
-.qline { height:calc(100%/15); min-height:5.8%; display:flex; align-items:center; justify-content:space-between; white-space:nowrap; direction:rtl; position:relative; width:100%; padding:0 1px; }
+.qline { height:calc(100%/15); min-height:5.8%; display:flex; align-items:center; justify-content:flex-start; column-gap:2px; white-space:nowrap; direction:rtl; position:relative; width:100%; padding:0 1px; overflow:visible; }
 .qline.centered { justify-content:center; gap:10px; }
 .madani-mode .qline { border-bottom:none; }
 .qudratullah-mode .qline { border-bottom:1px solid rgba(70,55,35,0.35); }
@@ -530,7 +530,6 @@ input, select, textarea { font:inherit; outline:none; }
   <button class="menu-item" onclick="Menus.closeAll(); Settings.open('report')"><span class="ico">📄</span><span>Report Settings</span></button>
   <button class="menu-item" onclick="Menus.closeAll(); Settings.open('data')"><span class="ico">⬇</span><span>Batch Download / Sync</span></button>
   <div class="menu-divider"></div>
-  <button class="menu-item" onclick="Menus.closeAll(); PWA.showInstall()"><span class="ico">📲</span><span>Install App</span></button>
   <button class="menu-item" onclick="Menus.closeAll(); Settings.open('about')"><span class="ico">ℹ️</span><span>About</span></button>
 </div>
 
@@ -574,9 +573,7 @@ input, select, textarea { font:inherit; outline:none; }
     <button class="drawer-item" onclick="UI.closeDrawer(); Sync.restore()"><span class="ico">📥</span><span>Restore</span></button>
 
     <div class="drawer-label">App</div>
-    <button class="drawer-item" onclick="UI.closeDrawer(); PWA.showInstall()"><span class="ico">📲</span><span>Install App</span></button>
     <button class="drawer-item" onclick="UI.closeDrawer(); Settings.open('about')"><span class="ico">ℹ️</span><span>About</span></button>
-    <button class="drawer-item" id="drawerInstallState"><span class="ico">✅</span><span id="installStateText">Install Status</span></button>
   </div>
 </aside>
 
@@ -682,17 +679,8 @@ input, select, textarea { font:inherit; outline:none; }
           <button class="btn btn-ghost" style="flex:1;" onclick="Sync.backup()">💾 Export</button>
           <button class="btn btn-ghost" style="flex:1;" onclick="Sync.restore()">📥 Import</button>
         </div>
-        <div class="section-title" style="margin-top:22px;">App / PWA</div>
-        <div style="font-size:11.5px;color:var(--text-2);line-height:1.9;margin-bottom:10px;">
-          <div>Display: <b id="pwaDisplayMode">Browser</b></div>
-          <div>Install: <b id="pwaInstallState">Not Installed</b></div>
-          <div>Service Worker: <b id="pwaSwState">Checking…</b></div>
-          <div>Cache: <b id="pwaCacheState">—</b></div>
-        </div>
-        <div style="display:flex;gap:8px;">
-          <button class="btn btn-gold" style="flex:1;" onclick="PWA.showInstall()">📲 Install</button>
-          <button class="btn btn-danger" style="flex:1;" onclick="PWA.clearAppCache()">🗑 Clear App Cache</button>
-        </div>
+        <div class="section-title" style="margin-top:22px;">Application</div>
+        <div style="font-size:11.5px;color:var(--text-2);line-height:1.9;">Native Android application · Offline resources bundled</div>
       </div>
       <div class="tab-pane" data-pane="about">
         <div class="about-box">
