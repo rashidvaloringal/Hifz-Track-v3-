@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Android Lite APK
+    name: Build Optimized Android APK
     runs-on: ubuntu-latest
 
     steps:
@@ -23,7 +23,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -34,13 +33,13 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK packages
+      - name: Install Android SDK
         run: |
           sdkmanager "platform-tools" \
             "platforms;android-34" \
             "build-tools;34.0.0"
 
-      - name: Verify source files
+      - name: Verify application source
         run: |
           test -f www/index.html
           test -f www/qpcv1-35.csv
@@ -50,7 +49,7 @@ jobs:
           test -f package.json
           test -f capacitor.config.json
 
-      - name: Verify all 604 QCF fonts
+      - name: Verify all 604 Quran fonts
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -64,27 +63,27 @@ jobs:
 
           if missing:
               print("Missing fonts:", missing)
-              raise SystemExit("QCF font verification failed")
+              raise SystemExit(1)
 
           total = sum(
               (folder / f"p{i}.woff2").stat().st_size
               for i in range(1, 605)
           )
 
-          print("Verified: 604 / 604 QCF fonts")
-          print(f"Total font size: {total / 1024 / 1024:.2f} MB")
+          print("604 / 604 fonts verified")
+          print(f"Font size: {total / 1024 / 1024:.2f} MB")
           PY
 
-      - name: Install Node dependencies
+      - name: Install dependencies
         run: npm install
 
       - name: Generate Android project
         run: npx cap add android
 
-      - name: Sync local web assets
+      - name: Copy offline assets into Android
         run: npx cap sync android
 
-      - name: Configure Android 7 compatibility
+      - name: Configure Android 7 and release optimization
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -99,8 +98,8 @@ jobs:
                   text,
                   count=1
               )
-              if count == 0:
-                  raise SystemExit("Could not set minSdkVersion")
+              if count != 1:
+                  raise SystemExit("minSdkVersion setting not found")
               variables.write_text(text)
 
           app = Path("android/app/build.gradle")
@@ -128,22 +127,23 @@ jobs:
               )
 
           app.write_text(text)
+          print("Android release configuration updated")
           PY
 
-      - name: Build optimized release APK
+      - name: Build Release APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
-      - name: Rename APK
+      - name: Prepare APK artifact
         run: |
           mkdir -p output
           cp android/app/build/outputs/apk/release/app-release.apk \
-             output/Hifz-Track-v3-Lite.apk
+            output/Hifz-Track-v3-Lite.apk
           ls -lh output/
 
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Hifz-Track-v3-Lite-APK
