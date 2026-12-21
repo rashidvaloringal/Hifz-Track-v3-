@@ -437,7 +437,7 @@ jobs:
           test -s "$APK"
           mkdir -p output
           cp "$APK" output/Hifz-Track-v3-Lite-v3.0.1.apk
-          sha256sum output/Hifz-Track-v3-Lite.apk
+          sha256sum output/Hifz-Track-v3-Lite-v3.0.1.apk
           du -h output/Hifz-Track-v3-Lite-v3.0.1.apk
 
       - name: Upload APK artifact
