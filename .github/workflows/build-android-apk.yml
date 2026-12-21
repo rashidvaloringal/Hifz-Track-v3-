@@ -327,6 +327,26 @@ jobs:
           print("Minimum Android SDK set to 24.")
           PY
 
+      - name: Set stable app identity and upgrade version
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          cfg = Path("capacitor.config.json").read_text()
+          if '"appId": "com.alhalaqah.hifz"' not in cfg:
+              raise SystemExit("Unexpected application ID; refusing to create an incompatible update APK.")
+          gradle = Path("android/app/build.gradle")
+          text = gradle.read_text()
+          text, code = re.subn(r'versionCode\\s+\\d+', 'versionCode 4', text, count=1)
+          text, name = re.subn(r'versionName\\s+["\\'][^"\\']+["\\']', 'versionName "3.0.1"', text, count=1)
+          if not code or not name:
+              raise SystemExit("Could not safely set Android versionCode/versionName.")
+          gradle.write_text(text)
+          print("Application ID preserved: com.alhalaqah.hifz; version 3.0.1 (4).")
+          PY
+
       - name: Build APK
         working-directory: android
         run: |
@@ -340,14 +360,14 @@ jobs:
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           mkdir -p output
-          cp "$APK" output/Hifz-Track-v3-Lite.apk
+          cp "$APK" output/Hifz-Track-v3-Lite-v3.0.1.apk
           sha256sum output/Hifz-Track-v3-Lite.apk
-          du -h output/Hifz-Track-v3-Lite.apk
+          du -h output/Hifz-Track-v3-Lite-v3.0.1.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Hifz-Track-v3-Lite-APK
-          path: output/Hifz-Track-v3-Lite.apk
+          name: Hifz-Track-v3-Lite-v3.0.1-APK
+          path: output/Hifz-Track-v3-Lite-v3.0.1.apk
           if-no-files-found: error
           retention-days: 30
