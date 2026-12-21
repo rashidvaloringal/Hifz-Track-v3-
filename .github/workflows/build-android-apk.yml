@@ -1,4 +1,5 @@
-name: Build Hifz Track V3 Android APK
+
+name: Build Hifz Track V3 Lite APK
 
 on:
   workflow_dispatch:
@@ -11,7 +12,141 @@ permissions:
 
 jobs:
   build:
+    name: Build Android Lite APK
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0"
+
+      - name: Verify source files
+        run: |
+          test -f www/index.html
+          test -f www/qpcv1-35.csv
+          test -f www/indpak-20.csv
+          test -f www/word.csv
+          test -f www/mishari_alafasy_sura.db
+          test -f package.json
+          test -f capacitor.config.json
+
+      - name: Verify all 604 QCF fonts
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          folder = Path("www/fonts/qcf-v1")
+          missing = [
+              f"p{i}.woff2"
+              for i in range(1, 605)
+              if not (folder / f"p{i}.woff2").is_file()
+          ]
+
+          if missing:
+              print("Missing fonts:", missing)
+              raise SystemExit("QCF font verification failed")
+
+          total = sum(
+              (folder / f"p{i}.woff2").stat().st_size
+              for i in range(1, 605)
+          )
+
+          print("Verified: 604 / 604 QCF fonts")
+          print(f"Total font size: {total / 1024 / 1024:.2f} MB")
+          PY
+
+      - name: Install Node dependencies
+        run: npm install
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Sync local web assets
+        run: npx cap sync android
+
+      - name: Configure Android 7 compatibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          variables = Path("android/variables.gradle")
+          if variables.exists():
+              text = variables.read_text()
+              text, count = re.subn(
+                  r'minSdkVersion\s*=\s*\d+',
+                  'minSdkVersion = 24',
+                  text,
+                  count=1
+              )
+              if count == 0:
+                  raise SystemExit("Could not set minSdkVersion")
+              variables.write_text(text)
+
+          app = Path("android/app/build.gradle")
+          text = app.read_text()
+
+          if "minifyEnabled false" in text:
+              text = text.replace(
+                  "minifyEnabled false",
+                  "minifyEnabled true",
+                  1
+              )
+
+          if "shrinkResources" not in text:
+              text = text.replace(
+                  "minifyEnabled true",
+                  "minifyEnabled true\n            shrinkResources true",
+                  1
+              )
+
+          if "signingConfig signingConfigs.debug" not in text:
+              text = text.replace(
+                  "minifyEnabled true",
+                  "minifyEnabled true\n            signingConfig signingConfigs.debug",
+                  1
+              )
+
+          app.write_text(text)
+          PY
+
+      - name: Build optimized release APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Rename APK
+        run: |
+          mkdir -p output
+          cp android/app/build/outputs/apk/release/app-release.apk \
+             output/Hifz-Track-v3-Lite.apk
+          ls -lh output/
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hifz-Track-v3-Lite-APK
+          path: output/Hifz-Track-v3-Lite.apk
+          if-no-files-found: error
+          retention-days: 30
