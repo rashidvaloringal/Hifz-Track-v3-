@@ -313,7 +313,13 @@ jobs:
               }
 
               private String safeFileName(String value) {
-                  String clean = value == null ? "Hifz-Report" : value.replaceAll("[\\\\/:*?\\"<>|]", "_").trim();
+                  String raw = value == null ? "Hifz-Report" : value.trim();
+                  StringBuilder safe = new StringBuilder();
+                  for (int i = 0; i < raw.length(); i++) {
+                      char ch = raw.charAt(i);
+                      safe.append((ch < 32 || ch == '/' || ch == '\\' || ch == ':' || ch == '*' || ch == '?' || ch == '"' || ch == '<' || ch == '>' || ch == '|') ? '_' : ch);
+                  }
+                  String clean = safe.toString();
                   return clean.isEmpty() ? "Hifz-Report" : clean;
               }
           }
@@ -325,7 +331,7 @@ jobs:
           if "ReportPrinterPlugin.class" not in s:
               s = s.replace(
                   "registerPlugin(ImmersiveModePlugin.class);",
-                  "registerPlugin(ImmersiveModePlugin.class);\\n        registerPlugin(ReportPrinterPlugin.class);"
+                  "registerPlugin(ImmersiveModePlugin.class);\n        registerPlugin(ReportPrinterPlugin.class);"
               )
           if "registerPlugin(ReportPrinterPlugin.class)" not in s:
               raise SystemExit("Could not register ReportPrinterPlugin")
