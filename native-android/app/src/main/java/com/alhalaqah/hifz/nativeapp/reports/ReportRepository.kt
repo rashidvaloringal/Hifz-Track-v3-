@@ -27,7 +27,6 @@ class ReportRepository(private val dao: HifzDao) {
         val marks = dao.allMarks()
         return students.map { student ->
             val selectedLessons = lessons.filter { it.studentId == student.id && period.includes(it.lessonDate) }
-            val lessonIds = selectedLessons.map { it.id }.toSet()
             val selectedMarks = marks.filter { it.studentId == student.id &&
                 (period.fromInclusive == null || it.createdAt >= dateStart(period.fromInclusive)) &&
                 (period.toInclusive == null || it.createdAt <= dateEnd(period.toInclusive)) }
