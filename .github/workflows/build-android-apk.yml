@@ -333,7 +333,7 @@ jobs:
 
               }
 
-private void drawReportTable(JSONObject data) {
+          private void drawReportTable(JSONObject data) {
                   Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
                   stroke.setColor(0xffc9d0cc); stroke.setStyle(Paint.Style.STROKE); stroke.setStrokeWidth(0.8f);
                   JSONArray categories = data.optJSONArray("categories");
