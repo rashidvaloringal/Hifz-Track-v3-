@@ -84,6 +84,38 @@ jobs:
       - name: Sync packaged offline assets
         run: npx cap sync android
 
+      - name: Apply the supplied SVG as the Android launcher icon
+        run: |
+          python3 -m pip install --quiet cairosvg
+          python3 - <<'PY'
+          from pathlib import Path
+          import cairosvg
+
+          svg = Path("www/icon.svg")
+          if not svg.is_file():
+              raise SystemExit("www/icon.svg is missing")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          res = Path("android/app/src/main/res")
+          for folder, size in sizes.items():
+              target = res / folder
+              target.mkdir(parents=True, exist_ok=True)
+              for name in ("ic_launcher.png", "ic_launcher_round.png"):
+                  cairosvg.svg2png(
+                      url=str(svg),
+                      write_to=str(target / name),
+                      output_width=size,
+                      output_height=size
+                  )
+          print("Android launcher icons generated from www/icon.svg")
+          PY
+
+
       - name: Set Android minimum SDK to API 24
         shell: bash
         run: |
