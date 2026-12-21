@@ -15,6 +15,6 @@ object LegacyAssetManifest {
 
     fun qcfFont(page: Int): String {
         require(page in 1..604) { "Mushaf page must be between 1 and 604" }
-        return "$QCF_FONT_DIRECTORY/p$page.woff2"
+        return "fonts/qcf-v1-android/p$page.ttf"
     }
 }
