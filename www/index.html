@@ -134,7 +134,7 @@ input, select, textarea { font:inherit; outline:none; }
 .page-num-display { font-family:'Amiri',serif; font-size:14px; font-weight:700; color:#3b2c14; }
 
 .lines-grid { flex:1; display:flex; flex-direction:column; justify-content:space-between; direction:rtl; width:100%; margin:1px 0; position:relative; z-index:2; }
-.qline { height:calc(100%/15); min-height:5.8%; display:block; text-align:justify; text-align-last:right; white-space:nowrap; direction:rtl; position:relative; width:100%; padding:0 1px; overflow:visible; }
+.qline { height:calc(100%/15); min-height:5.8%; display:flex; align-items:center; justify-content:space-between; white-space:nowrap; direction:rtl; position:relative; width:100%; padding:0 1px; overflow:visible; }
 .qline.centered { display:flex; align-items:center; justify-content:center; text-align:center; gap:10px; }
 .madani-mode .qline { border-bottom:none; }
 .qudratullah-mode .qline { border-bottom:1px solid rgba(70,55,35,0.35); }
@@ -2501,16 +2501,19 @@ const Sync = {
 const UI = {
   async toggleFullscreen() {
     const active = document.body.classList.contains("app-fullscreen");
+    const immersive = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ImmersiveMode;
     if (active) {
       document.body.classList.remove("app-fullscreen");
+      try { if (immersive) await immersive.setEnabled({ enabled:false }); } catch (e) {}
       try { if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen(); } catch (e) {}
       return;
     }
     document.body.classList.add("app-fullscreen");
+    try { if (immersive) await immersive.setEnabled({ enabled:true }); } catch (e) {}
     try {
       if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
     } catch (e) {
-      // CSS full-screen mode remains available when WebView denies the native request.
+      // CSS and native immersive modes are used where supported by the Android host.
     }
     setTimeout(async () => { if (State.quranReady) await Reader.render(); }, 150);
   },
