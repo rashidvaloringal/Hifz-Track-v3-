@@ -2336,9 +2336,8 @@ const Reader = {
       } else {
         document.getElementById("sheetLeft").style.display = "none";
       }
-      document.getElementById("pageIndicator").textContent = spread && l
-        ? r + " – " + l + " / " + CONFIG[State.currentMushaf].pages
-        : r + " / " + CONFIG[State.currentMushaf].pages;
+      // Keep the current Mushaf page number only; navigation is handled by the adjacent ‹ and › buttons.
+      document.getElementById("pageIndicator").textContent = String(r);
 
       await this.renderSheet(r, "Right");
       if (myToken !== State.renderToken) return;
@@ -2484,7 +2483,7 @@ const Report = {
         generated: U.date(U.today()),
         categories,
         lessons: lessons.map(l => ({
-          date:l.lessonDate || "",
+          date:U.date(l.lessonDate || ""),
           categoryId:l.categoryId || "",
           categoryName:l.categoryName || (categories.find(c => c.id === l.categoryId)?.label || l.categoryId || ""),
           fromSurah:l.fromSurah || "-",
