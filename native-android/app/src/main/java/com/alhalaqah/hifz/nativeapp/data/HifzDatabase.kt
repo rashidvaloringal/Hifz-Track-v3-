@@ -98,6 +98,57 @@ data class AppSettingsEntity(
 @Dao
 interface HifzDao {
     @Query("SELECT * FROM students ORDER BY roll, name")
+    suspend fun allStudents(): List<StudentEntity>
+
+    @Query("SELECT * FROM assignments")
+    suspend fun allAssignments(): List<AssignmentEntity>
+
+    @Query("SELECT * FROM page_states")
+    suspend fun allPageStates(): List<PageStateEntity>
+
+    @Query("SELECT * FROM lessons ORDER BY lessonDate, createdAt")
+    suspend fun allLessons(): List<LessonEntity>
+
+    @Query("SELECT * FROM marks")
+    suspend fun allMarks(): List<MarkEntity>
+
+    @Query("SELECT * FROM drawings")
+    suspend fun allDrawings(): List<DrawingEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putStudents(items: List<StudentEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putAssignments(items: List<AssignmentEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putPageStates(items: List<PageStateEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putLessons(items: List<LessonEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putMarks(items: List<MarkEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putDrawings(items: List<DrawingEntity>)
+
+    @Query("DELETE FROM students")
+    suspend fun clearStudents()
+    @Query("DELETE FROM assignments")
+    suspend fun clearAssignments()
+    @Query("DELETE FROM page_states")
+    suspend fun clearPageStates()
+    @Query("DELETE FROM lessons")
+    suspend fun clearLessons()
+    @Query("DELETE FROM marks")
+    suspend fun clearMarks()
+    @Query("DELETE FROM drawings")
+    suspend fun clearDrawings()
+    @Query("DELETE FROM app_settings")
+    suspend fun clearSettings()
+
+    @Query("SELECT * FROM students ORDER BY roll, name")
     fun observeStudents(): Flow<List<StudentEntity>>
 
     @Query("SELECT * FROM students WHERE id = :id LIMIT 1")
