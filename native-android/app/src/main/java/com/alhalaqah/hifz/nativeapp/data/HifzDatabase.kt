@@ -106,6 +106,21 @@ interface HifzDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun putStudent(student: StudentEntity)
 
+    @Query("DELETE FROM assignments WHERE studentId = :studentId")
+    suspend fun deleteAssignmentsFor(studentId: String)
+
+    @Query("DELETE FROM page_states WHERE studentId = :studentId")
+    suspend fun deletePageStatesFor(studentId: String)
+
+    @Query("DELETE FROM lessons WHERE studentId = :studentId")
+    suspend fun deleteLessonsFor(studentId: String)
+
+    @Query("DELETE FROM marks WHERE studentId = :studentId")
+    suspend fun deleteMarksFor(studentId: String)
+
+    @Query("DELETE FROM drawings WHERE studentId = :studentId")
+    suspend fun deleteDrawingsFor(studentId: String)
+
     @Query("DELETE FROM students WHERE id = :id")
     suspend fun deleteStudent(id: String)
 
