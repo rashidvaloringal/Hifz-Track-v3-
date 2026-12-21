@@ -2354,7 +2354,7 @@ const Report = {
   close() { document.getElementById("reportScreen").classList.remove("open"); },
   populateStudents() {
     const sel = document.getElementById("repStudent");
-    sel.innerHTML = '<option value="all">All Students</option>' + State.students.map(s => '<option value="' + s.id + '">' + U.esc(s.name) + '</option>').join("");
+    sel.innerHTML = '<option value="all">All Students (combined)</option><option value="all-separate">All Students (separate PDFs)</option>' + State.students.map(s => '<option value="' + s.id + '">' + U.esc(s.name) + '</option>').join("");
     if (State.currentStudentId) sel.value = State.currentStudentId;
   },
   range() {
@@ -2431,7 +2431,43 @@ const Report = {
         '<div class="sign">Teacher' + (inst.teacher ? '<br>' + U.esc(inst.teacher) : "") + '</div>' +
         '<div class="sign">' + U.esc(inst.department || "Hifz Department") + '</div></div>' : "");
   },
-  print() { this.render(); setTimeout(() => window.print(), 200); }
+  async print() {
+    const sel = document.getElementById("repStudent");
+    const selected = sel.value;
+    const nativePrinter = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ReportPrinter;
+    if (!nativePrinter) {
+      U.toast("PDF printing is available in the Android APK.");
+      try { window.print(); } catch (e) { console.error(e); }
+      return;
+    }
+    const ids = selected === "all-separate"
+      ? State.students.map(st => st.id)
+      : [selected];
+    if (!ids.length || (ids.length === 1 && ids[0] === "all")) {
+      U.toast("Choose a student, or choose All Students (separate PDFs).");
+      return;
+    }
+    const original = sel.value;
+    try {
+      for (let i = 0; i < ids.length; i++) {
+        sel.value = ids[i];
+        await this.render();
+        await new Promise(resolve => setTimeout(resolve, 250));
+        const student = State.students.find(st => st.id === ids[i]);
+        const title = "Hifz Report - " + (student ? student.name : "Student");
+        const result = await nativePrinter.print({ html: document.getElementById("reportPaper").outerHTML, title });
+        if (result && result.cancelled) break;
+        if (i < ids.length - 1) await new Promise(resolve => setTimeout(resolve, 700));
+      }
+      U.toast(selected === "all-separate" ? "Student PDF print dialogs opened one by one." : "PDF print dialog opened.");
+    } catch (e) {
+      console.error(e);
+      U.toast("Could not open PDF printing: " + (e.message || e));
+    } finally {
+      sel.value = original;
+      await this.render();
+    }
+  }
 };
 
 /* ===== Sync ===== */
