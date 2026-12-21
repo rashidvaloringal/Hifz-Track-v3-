@@ -242,33 +242,25 @@ jobs:
               private byte[] createPdf(JSONObject data) throws Exception {
                   pdf = new PdfDocument(); page = null; canvas = null; y = 0; pageNumber = 0;
                   newPage();
-                  String institution = data.optString("institution", "");
-                  if (!institution.isEmpty()) drawText(institution, 18, 0xff174f3e, true, false, 3);
-                  drawText(data.optString("reportTitle", "Hifz Progress Report"), 14, 0xff222222, true, false, 10);
-                  drawText("Student: " + data.optString("studentName", "Student"), 11, 0xff222222, true, false, 4);
-                  drawText("Roll: " + data.optString("roll", "-") + "    Class: " + data.optString("className", "-"), 9, 0xff333333, false, false, 4);
-                  drawText("Mushaf: " + data.optString("mushaf", "-") + "    Period: " + data.optString("period", "All Records"), 9, 0xff333333, false, false, 4);
-                  drawText("Generated: " + data.optString("generated", ""), 9, 0xff333333, false, false, 8);
-                  drawRule();
-                  JSONArray lessons = data.optJSONArray("lessons");
-                  if (lessons == null) lessons = new JSONArray();
-                  drawText("Lesson records (" + lessons.length() + ")", 12, 0xff174f3e, true, false, 8);
-                  for (int i = 0; i < lessons.length(); i++) {
-                      JSONObject lesson = lessons.optJSONObject(i);
-                      if (lesson == null) continue;
-                      drawText(lesson.optString("date", "") + "   |   " + lesson.optString("categoryName", lesson.optString("categoryId", "")), 9, 0xff174f3e, true, false, 2);
-                      String range = lesson.optString("fromSurah", "-") + " " + lesson.optString("fromAyah", "") + " — " +
-                          lesson.optString("toSurah", "-") + " " + lesson.optString("toAyah", "");
-                      drawText(range + "   |   Pages " + lesson.optString("fromPage", "-") + "–" + lesson.optString("toPage", "-"), 9, 0xff222222, false, false, 6);
-                  }
-                  drawRule();
-                  JSONObject summary = data.optJSONObject("summary");
-                  if (summary != null) {
-                      drawText("Summary", 12, 0xff174f3e, true, false, 5);
-                      drawText("Lessons: " + summary.optInt("lessons") + "    Pages: " + summary.optInt("pages") +
-                          "    Ghalat: " + summary.optInt("ghalat") + "    Tajweed: " + summary.optInt("tajweed"), 10, 0xff222222, true, false, 12);
-                  }
+                  Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                  p.setColor(0xff004d3a); p.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); p.setTextAlign(Paint.Align.CENTER);
+                  p.setTextSize(19);
+                  drawCentered(data.optString("institution", ""), p, 88);
+                  p.setTextSize(12); p.setColor(0xff555555); p.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+                  if (!data.optString("runBy", "").isEmpty()) drawCentered("Run by: " + data.optString("runBy"), p, 88);
+                  if (!data.optString("department", "").isEmpty()) drawCentered(data.optString("department"), p, 88);
+                  p.setTextSize(17); p.setColor(0xff171717); p.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+                  drawCentered(data.optString("reportTitle", "HIFZ PROGRESS REPORT"), p, 88);
+                  y += 10;
+                  p.setColor(0xff006b54); p.setStrokeWidth(1.5f);
+                  canvas.drawLine(LEFT, y, RIGHT, y, p); canvas.drawLine(LEFT, y + 4, RIGHT, y + 4, p); y += 24;
+                  drawInfoCard(data);
+                  y += 18;
+                  drawReportTable(data);
+                  y += 18;
+                  drawSummary(data);
                   if (data.optBoolean("teacherSignature", true)) {
+                      y += 20;
                       drawText("Teacher: " + data.optString("teacher", ""), 9, 0xff333333, false, false, 4);
                       drawText(data.optString("department", "Hifz Department"), 9, 0xff333333, false, false, 4);
                   }
@@ -276,6 +268,151 @@ jobs:
                   ByteArrayOutputStream buffer = new ByteArrayOutputStream();
                   pdf.writeTo(buffer); pdf.close(); page = null; pdf = null;
                   return buffer.toByteArray();
+              }
+
+              private void drawCentered(String value, Paint paint, int width) {
+                  if (value == null || value.trim().isEmpty()) return;
+                  canvas.drawText(value, width / 2f + LEFT, y + paint.getTextSize(), paint);
+                  y += paint.getTextSize() + 13;
+              }
+
+              private void drawInfoCard(JSONObject data) {
+                  Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG); bg.setColor(0xfff7f7f3);
+                  canvas.drawRoundRect(LEFT, y, RIGHT, y + 146, 10, 10, bg);
+                  Paint border = new Paint(Paint.ANTI_ALIAS_FLAG); border.setStyle(Paint.Style.STROKE);
+                  border.setStrokeWidth(1); border.setColor(0xffdddddd);
+                  canvas.drawRoundRect(LEFT, y, RIGHT, y + 146, 10, 10, border);
+                  int old = y; y += 22;
+                  drawText("Roll No: " + data.optString("roll", "-"), 10, 0xff222222, true, false, 5);
+                  drawText("Name: " + data.optString("studentName", "Student"), 10, 0xff222222, false, false, 5);
+                  drawText("Class: " + data.optString("className", "-"), 10, 0xff222222, false, false, 5);
+                  drawText("Mushaf: " + data.optString("mushaf", "-"), 10, 0xff222222, false, false, 5);
+                  drawText("Period: " + data.optString("period", "All Records"), 10, 0xff222222, false, false, 5);
+                  drawText("Generated: " + data.optString("generated", ""), 10, 0xff222222, false, false, 5);
+                  y = Math.max(old + 158, y + 4);
+              }
+
+              private void drawReportTable(JSONObject data) {
+                  JSONArray categories = data.optJSONArray("categories");
+                  JSONArray lessons = data.optJSONArray("lessons");
+                  if (categories == null) categories = new JSONArray();
+                  if (lessons == null) lessons = new JSONArray();
+                  int cols = categories.length() + 1;
+                  float tableW = RIGHT - LEFT;
+                  float dateW = tableW * 0.27f;
+                  float catW = (tableW - dateW) / Math.max(1, categories.length());
+                  int headerH = 64;
+                  if (y + headerH + 65 > PAGE_H - 45) newPage();
+                  Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG); fill.setColor(0xff00543f);
+                  Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG); stroke.setColor(0xffc9d0cc); stroke.setStyle(Paint.Style.STROKE); stroke.setStrokeWidth(0.8f);
+                  float x = LEFT;
+                  canvas.drawRect(x, y, x + dateW, y + headerH, fill);
+                  drawCellText("Date", x, y, dateW, headerH, 10, 0xffffffff, true, false);
+                  x += dateW;
+                  for (int i=0; i<categories.length(); i++) {
+                      JSONObject cat = categories.optJSONObject(i);
+                      canvas.drawRect(x, y, x + catW, y + headerH, fill);
+                      if (cat != null) {
+                          drawCellText(cat.optString("name", ""), x, y + 3, catW, 31, 10, 0xffffffff, true, true);
+                          drawCellText(cat.optString("label", ""), x, y + 33, catW, 25, 9, 0xffdcefe8, false, false);
+                      }
+                      x += catW;
+                  }
+                  x = LEFT;
+                  canvas.drawRect(x, y, x + dateW, y + headerH, stroke);
+                  x += dateW;
+                  for (int i=0; i<categories.length(); i++) { canvas.drawRect(x, y, x + catW, y + headerH, stroke); x += catW; }
+                  y += headerH;
+                  java.util.LinkedHashMap<String, java.util.List<JSONObject>> grouped = new java.util.LinkedHashMap<>();
+                  for (int i=0; i<lessons.length(); i++) {
+                      JSONObject lesson = lessons.optJSONObject(i); if (lesson == null) continue;
+                      String date = lesson.optString("date", "");
+                      if (!grouped.containsKey(date)) grouped.put(date, new java.util.ArrayList<JSONObject>());
+                      grouped.get(date).add(lesson);
+                  }
+                  for (String date : grouped.keySet()) {
+                      java.util.List<JSONObject> dayLessons = grouped.get(date);
+                      int maxEntries = 1;
+                      for (int ci=0; ci<categories.length(); ci++) {
+                          JSONObject cat = categories.optJSONObject(ci); String id = cat == null ? "" : cat.optString("id", "");
+                          int count=0; for (JSONObject lesson : dayLessons) if (id.equals(lesson.optString("categoryId",""))) count++;
+                          maxEntries = Math.max(maxEntries, count);
+                      }
+                      int rowH = Math.max(68, maxEntries * 48 + 16);
+                      if (y + rowH > PAGE_H - 48) { newPage(); y = 56; }
+                      x = LEFT;
+                      canvas.drawRect(x, y, x + dateW, y + rowH, stroke);
+                      drawCellText(date, x, y, dateW, rowH, 10, 0xff222222, false, false);
+                      x += dateW;
+                      for (int ci=0; ci<categories.length(); ci++) {
+                          JSONObject cat = categories.optJSONObject(ci); String id = cat == null ? "" : cat.optString("id", "");
+                          canvas.drawRect(x, y, x + catW, y + rowH, stroke);
+                          int entryY = y + 12;
+                          for (JSONObject lesson : dayLessons) {
+                              if (!id.equals(lesson.optString("categoryId",""))) continue;
+                              String surah = lesson.optString("toSurah", lesson.optString("fromSurah", "-"));
+                              String ayah = lesson.optString("toAyah", lesson.optString("fromAyah", ""));
+                              drawCellText(surah + (ayah.isEmpty() ? "" : " · " + ayah), x + 3, entryY, catW - 6, 25, 10, 0xff00543f, true, true);
+                              String pageText = "Page " + lesson.optString("toPage", lesson.optString("fromPage", "-"));
+                              drawPill(pageText, x, entryY + 25, catW);
+                              entryY += 48;
+                          }
+                          x += catW;
+                      }
+                      y += rowH;
+                  }
+                  if (grouped.isEmpty()) {
+                      canvas.drawRect(LEFT, y, RIGHT, y + 55, stroke);
+                      drawCellText("No records.", LEFT, y, tableW, 55, 10, 0xff888888, false, false);
+                      y += 55;
+                  }
+              }
+
+              private void drawSummary(JSONObject data) {
+                  JSONObject summary = data.optJSONObject("summary");
+                  if (summary == null) return;
+                  String[] labels = {"Lessons", "Pages", "Ghalat", "Tajweed"};
+                  int[] values = {summary.optInt("lessons"), summary.optInt("pages"), summary.optInt("ghalat"), summary.optInt("tajweed")};
+                  float gap = 8, w = ((RIGHT - LEFT) - gap * 3) / 4f;
+                  for (int i=0; i<4; i++) {
+                      float x = LEFT + i * (w + gap);
+                      Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG); bg.setColor(0xfff1f6f3);
+                      canvas.drawRoundRect(x, y, x+w, y+54, 6, 6, bg);
+                      Paint tx = new Paint(Paint.ANTI_ALIAS_FLAG); tx.setColor(0xff00543f); tx.setTextAlign(Paint.Align.CENTER);
+                      tx.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); tx.setTextSize(14);
+                      canvas.drawText(String.valueOf(values[i]), x+w/2, y+22, tx);
+                      tx.setTextSize(8); tx.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+                      canvas.drawText(labels[i], x+w/2, y+42, tx);
+                  }
+                  y += 64;
+              }
+
+              private void drawPill(String value, float x, int top, float width) {
+                  Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG); bg.setColor(0xffe5f1eb);
+                  float pillW = Math.min(width - 12, 68);
+                  canvas.drawRoundRect(x + (width-pillW)/2, top, x + (width+pillW)/2, top+22, 5, 5, bg);
+                  Paint tx = new Paint(Paint.ANTI_ALIAS_FLAG); tx.setColor(0xff00543f); tx.setTextSize(8);
+                  tx.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); tx.setTextAlign(Paint.Align.CENTER);
+                  canvas.drawText(value, x+width/2, top+15, tx);
+              }
+
+              private void drawCellText(String value, float x, int top, float width, int height, float size, int color, boolean bold, boolean rtl) {
+                  if (value == null || value.trim().isEmpty()) return;
+                  TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+                  tp.setColor(color); tp.setTextSize(size);
+                  tp.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
+                  StaticLayout layout;
+                  if (Build.VERSION.SDK_INT >= 23) {
+                      layout = StaticLayout.Builder.obtain(value, 0, value.length(), tp, Math.max(10, (int)width - 8))
+                          .setAlignment(rtl ? Layout.Alignment.ALIGN_CENTER : Layout.Alignment.ALIGN_CENTER)
+                          .setTextDirection(rtl ? TextDirectionHeuristics.RTL : TextDirectionHeuristics.LTR)
+                          .setIncludePad(false).build();
+                  } else {
+                      layout = new StaticLayout(value, tp, Math.max(10, (int)width - 8), Layout.Alignment.ALIGN_CENTER, 1f, 0f, false);
+                  }
+                  float contentH = layout.getHeight();
+                  float textTop = top + Math.max(2, (height - contentH) / 2f);
+                  canvas.save(); canvas.translate(x + 4, textTop); layout.draw(canvas); canvas.restore();
               }
 
               private void newPage() {
