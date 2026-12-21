@@ -1,0 +1,1 @@
+Upload your downloaded fonts ZIP into this repository root and rename it exactly to qcf-v1-fonts.zip. The workflow expects 604 files p1.woff2 ... p604.woff2.
