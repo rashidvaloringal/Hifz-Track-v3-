@@ -884,7 +884,7 @@ const State = {
   settings: structuredClone(DEFAULT_SETTINGS),
   students: [], assignments: [], lessons: [], marks: [], drawings: [],
   currentStudentId: null, currentMushaf: "madani", currentPage: 1,
-  currentTool: "underline", currentLessonId: null, selectedLessonDate: U.today(),
+  currentTool: "underline", currentLessonId: null, selectedLessonDate: new Date().toISOString().slice(0,10),
   lastBoundary: null, currentAyah: null,
   quranReady: false, syncRunning: false,
   defaultCategoryId: null,
