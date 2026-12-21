@@ -897,7 +897,7 @@ const State = {
 
 const U = {
   id: p => p + "_" + Date.now() + "_" + Math.random().toString(36).slice(2,9),
-  today: () => new Date().toISOString().slice(0,10),
+  today: () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); },
   ar: n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]),
   esc: v => String(v ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"),
   sleep: (ms=0) => new Promise(r => setTimeout(r, ms)),
@@ -1367,15 +1367,6 @@ const Settings = {
     const $ = id => document.getElementById(id);
     State.settings.institution = { name:$("instName").value.trim(), runBy:$("instRunBy").value.trim(), address:$("instAddress").value.trim(), phone:$("instPhone").value.trim(), teacher:$("instTeacher").value.trim(), department:$("instDepartment").value.trim() };
     await this.save();
-    State.selectedLessonDate = U.today();
-    const lessonDatePicker = document.getElementById("lessonDatePicker");
-    if (lessonDatePicker) {
-      lessonDatePicker.value = State.selectedLessonDate;
-      lessonDatePicker.addEventListener("change", () => {
-        State.selectedLessonDate = lessonDatePicker.value || U.today();
-        U.toast("Lesson date: " + U.date(State.selectedLessonDate));
-      });
-    }
     document.getElementById("brandName").textContent = State.settings.institution.name || "Al-Halaqah";
     U.toast("Institution saved");
   },
@@ -2368,7 +2359,16 @@ const Reader = {
 
 /* ===== Report ===== */
 const Report = {
-  open() { this.populateStudents(); document.getElementById("reportScreen").classList.add("open"); this.render(); },
+  open() {
+    this.populateStudents();
+    // Start the report on the date selected in the Mushaf toolbar; users can still choose week/month/all/custom.
+    const selectedDate = State.selectedLessonDate || U.today();
+    document.getElementById("repRange").value = "custom";
+    document.getElementById("repFrom").value = selectedDate;
+    document.getElementById("repTo").value = selectedDate;
+    document.getElementById("reportScreen").classList.add("open");
+    this.render();
+  },
   close() { document.getElementById("reportScreen").classList.remove("open"); },
   populateStudents() {
     const sel = document.getElementById("repStudent");
@@ -2643,6 +2643,17 @@ const App = {
       const ps = await DB.get("page_states", s.id + "_" + State.currentMushaf);
       State.currentPage = ps?.page || 1;
       State.defaultCategoryId = s.defaultCategoryId || State.settings.categories[0]?.id;
+    }
+
+    // Initialize the lesson date picker once during app startup (not in Institution settings).
+    const datePicker = document.getElementById("lessonDatePicker");
+    State.selectedLessonDate = U.today();
+    if (datePicker) {
+      datePicker.value = State.selectedLessonDate;
+      datePicker.addEventListener("change", () => {
+        State.selectedLessonDate = datePicker.value || U.today();
+        U.toast("Lesson date: " + U.date(State.selectedLessonDate));
+      });
     }
 
     document.getElementById("brandName").textContent = State.settings.institution.name || "Al-Halaqah";
