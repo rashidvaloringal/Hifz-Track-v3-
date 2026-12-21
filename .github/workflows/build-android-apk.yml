@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: hifz-track-v3-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -554,6 +554,32 @@ jobs:
           PY
 
 
+      - name: Verify generated Android launcher icons and manifest wiring
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          res = Path("android/app/src/main/res")
+          sizes = {"mipmap-mdpi":48,"mipmap-hdpi":72,"mipmap-xhdpi":96,"mipmap-xxhdpi":144,"mipmap-xxxhdpi":192}
+          for folder, size in sizes.items():
+              for name in ("ic_launcher.png", "ic_launcher_round.png"):
+                  path = res / folder / name
+                  if not path.is_file() or path.stat().st_size < 500:
+                      raise SystemExit(f"Missing or invalid launcher icon: {path}")
+          manifest = ET.parse("android/app/src/main/AndroidManifest.xml").getroot()
+          android = "{http://schemas.android.com/apk/res/android}"
+          app = manifest.find("application")
+          if app is None:
+              raise SystemExit("Android manifest has no application element")
+          for attr in ("icon", "roundIcon"):
+              value = app.get(android + attr, "")
+              if value != "@mipmap/ic_launcher" and value != "@mipmap/ic_launcher_round":
+                  raise SystemExit(f"Unexpected application {attr}: {value}")
+          print("Launcher icon PNGs exist at all five densities; manifest icon references are valid.")
+          PY
+
       - name: Set Android minimum SDK to API 24
         shell: bash
         run: |
@@ -598,12 +624,12 @@ jobs:
               raise SystemExit("Unexpected application ID; refusing to create an incompatible update APK.")
           gradle = Path("android/app/build.gradle")
           text = gradle.read_text()
-          text, code = re.subn(r'versionCode\s+\d+', 'versionCode 4', text, count=1)
-          text, name = re.subn(r"versionName\s+['\"][^'\"]+['\"]", 'versionName "3.0.1"', text, count=1)
+          text, code = re.subn(r'versionCode\s+\d+', 'versionCode 5', text, count=1)
+          text, name = re.subn(r"versionName\s+['\"][^'\"]+['\"]", 'versionName "3.0.2"', text, count=1)
           if not code or not name:
               raise SystemExit("Could not safely set Android versionCode/versionName.")
           gradle.write_text(text)
-          print("Application ID preserved: com.alhalaqah.hifz; version 3.0.1 (4).")
+          print("Application ID preserved: com.alhalaqah.hifz; version 3.0.2 (5).")
           PY
 
       - name: Add Maven Central mirror and retry transient repository throttling
@@ -650,14 +676,14 @@ jobs:
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           mkdir -p output
-          cp "$APK" output/Hifz-Track-v3-Lite-v3.0.1.apk
+          cp "$APK" output/Hifz-Track-v3-Lite-v3.0.2.apk
           sha256sum output/Hifz-Track-v3-Lite-v3.0.1.apk
           du -h output/Hifz-Track-v3-Lite-v3.0.1.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Hifz-Track-v3-Lite-v3.0.1-APK
+          name: Hifz-Track-v3-Lite-v3.0.2-APK
           path: output/Hifz-Track-v3-Lite-v3.0.1.apk
           if-no-files-found: error
           retention-days: 30
