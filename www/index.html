@@ -2455,7 +2455,9 @@ const Report = {
         await new Promise(resolve => setTimeout(resolve, 250));
         const student = State.students.find(st => st.id === ids[i]);
         const title = "Hifz Report - " + (student ? student.name : "Student");
-        const result = await nativePrinter.print({ html: document.getElementById("reportPaper").outerHTML, title });
+        const result = const styles = Array.from(document.querySelectorAll("style")).map(node => node.textContent).join("\n");
+        const printHtml = "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>" + styles + "@page{size:A4;margin:0}body{background:#fff!important;margin:0}.paper{width:210mm;min-height:297mm;box-shadow:none;margin:0;padding:14mm;}</style></head><body>" + document.getElementById("reportPaper").outerHTML + "</body></html>";
+        await nativePrinter.print({ html: printHtml, title });
         if (result && result.cancelled) break;
         if (i < ids.length - 1) await new Promise(resolve => setTimeout(resolve, 700));
       }
