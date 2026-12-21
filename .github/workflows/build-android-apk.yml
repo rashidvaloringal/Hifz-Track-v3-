@@ -272,7 +272,8 @@ jobs:
 
               private void drawCentered(String value, Paint paint, int width) {
                   if (value == null || value.trim().isEmpty()) return;
-                  canvas.drawText(value, width / 2f + LEFT, y + paint.getTextSize(), paint);
+                  // Center against the full printable page, not the old width argument.
+                  canvas.drawText(value, PAGE_W / 2f, y + paint.getTextSize(), paint);
                   y += paint.getTextSize() + 13;
               }
 
@@ -342,7 +343,7 @@ jobs:
                       if (y + rowH > PAGE_H - 48) { newPage(); y = 56; }
                       x = LEFT;
                       canvas.drawRect(x, y, x + dateW, y + rowH, stroke);
-                      drawCellText(date, x, y, dateW, rowH, 10, 0xff222222, false, false);
+                      drawCellText(formatReportDate(date), x, y, dateW, rowH, 10, 0xff222222, false, false);
                       x += dateW;
                       for (int ci=0; ci<categories.length(); ci++) {
                           JSONObject cat = categories.optJSONObject(ci); String id = cat == null ? "" : cat.optString("id", "");
@@ -394,6 +395,13 @@ jobs:
                   Paint tx = new Paint(Paint.ANTI_ALIAS_FLAG); tx.setColor(0xff00543f); tx.setTextSize(8);
                   tx.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); tx.setTextAlign(Paint.Align.CENTER);
                   canvas.drawText(value, x+width/2, top+15, tx);
+              }
+
+              private String formatReportDate(String value) {
+                  if (value == null) return "";
+                  String[] parts = value.split("-");
+                  if (parts.length == 3 && parts[0].length() == 4) return parts[2] + "-" + parts[1] + "-" + parts[0];
+                  return value;
               }
 
               private void drawCellText(String value, float x, int top, float width, int height, float size, int color, boolean bold, boolean rtl) {
