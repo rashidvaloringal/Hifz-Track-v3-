@@ -1404,8 +1404,17 @@ const Settings = {
   async removeCategory(id) {
     if (State.settings.categories.length <= 1) { U.toast("At least one required"); return; }
     State.settings.categories = State.settings.categories.filter(c => c.id !== id);
+    const fallbackId = State.settings.categories[0]?.id || null;
+    for (const student of State.students) {
+      if (student.defaultCategoryId === id) {
+        student.defaultCategoryId = fallbackId;
+        await DB.put("students", student);
+      }
+    }
+    if (State.defaultCategoryId === id) State.defaultCategoryId = fallbackId;
     await this.save();
     this.renderCategories();
+    Menus.updateLessonPill();
     Menus.buildLessonMenu();
   }
 };
@@ -2032,9 +2041,9 @@ const Lesson = {
       toSurah: document.getElementById("lesToSurah").value.trim(),
       toAyah: Number(document.getElementById("lesToAyah").value) || null,
       toPage: Number(document.getElementById("lesToPage").value) || null,
-      startedAt: null,
+      startedAt: (State.currentLessonId && State.lessons.find(l => l.id === State.currentLessonId)?.startedAt) || null,
       endedAt: new Date().toISOString(),
-      createdAt: new Date().toISOString()
+      createdAt: (State.currentLessonId && State.lessons.find(l => l.id === State.currentLessonId)?.createdAt) || new Date().toISOString()
     };
     await DB.put("lessons", lesson);
     State.currentLessonId = null;
@@ -2470,7 +2479,7 @@ const Report = {
         (!rng.from || l.lessonDate >= rng.from) &&
         (!rng.to || l.lessonDate <= rng.to)
       ).slice().sort((a,b) => (a.lessonDate || "").localeCompare(b.lessonDate || ""));
-      const marks = State.marks.filter(m => id === "all" || m.studentId === id);
+      const marks = State.marks.filter(m => (id === "all" || m.studentId === id) && (!rng.from || (m.createdAt || "").slice(0,10) >= rng.from) && (!rng.to || (m.createdAt || "").slice(0,10) <= rng.to));
       const pages = new Set(lessons.map(l => l.studentId + "_" + l.mushafId + "_" + (l.toPage || l.fromPage))).size;
       return {
         institution: State.settings.institution.name || "",
