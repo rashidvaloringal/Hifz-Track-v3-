@@ -599,11 +599,42 @@ jobs:
           print("Application ID preserved: com.alhalaqah.hifz; version 3.0.1 (4).")
           PY
 
+      - name: Add Maven Central mirror and retry transient repository throttling
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          files = [Path("android/build.gradle"), Path("android/settings.gradle")]
+          mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2" }'
+          for path in files:
+              if not path.exists():
+                  continue
+              source = path.read_text()
+              if mirror not in source:
+                  source = source.replace("mavenCentral()", mirror + "\\n        mavenCentral()")
+                  path.write_text(source)
+                  print(f"Added Google-hosted Maven Central mirror to {path}")
+          PY
+
       - name: Build APK
         working-directory: android
+        shell: bash
         run: |
+          set -euo pipefail
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          for attempt in 1 2 3; do
+            echo "Gradle build attempt $attempt/3"
+            if ./gradlew assembleDebug --no-daemon --max-workers=2; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Dependency repository may be throttling requests; waiting before retry."
+              sleep $((attempt * 30))
+            fi
+          done
+          echo "Gradle build failed after three attempts."
+          exit 1
 
       - name: Verify and prepare APK
         shell: bash
