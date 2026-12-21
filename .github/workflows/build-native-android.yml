@@ -1,0 +1,93 @@
+name: Build Native Hifz Track APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - native-rebuild
+    paths:
+      - "native-android/**"
+      - "www/**"
+      - ".github/workflows/build-native-android.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hifz-track-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-debug:
+    name: Build and verify native Android foundation
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: "8.2.1"
+
+      - name: Verify all legacy Quran assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s www/qpcv1-35.csv
+          test -s www/indpak-20.csv
+          test -s www/word.csv
+          test -s www/mishari_alafasy_sura.db
+          test -s www/DigitalKhattIndoPak.otf
+          test -s www/icon.svg
+          python3 - <<'PY'
+          from pathlib import Path
+          fonts = Path("www/fonts/qcf-v1")
+          missing = [f"p{i}.woff2" for i in range(1, 605)
+                     if not (fonts / f"p{i}.woff2").is_file()
+                     or (fonts / f"p{i}.woff2").stat().st_size == 0]
+          if missing:
+              raise SystemExit("Missing QCF fonts: " + ", ".join(missing))
+          total = sum((fonts / f"p{i}.woff2").stat().st_size for i in range(1, 605))
+          print(f"Verified all 604 page fonts ({total / 1048576:.2f} MiB).")
+          PY
+
+      - name: Package original offline assets without modifying source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p native-android/app/src/main/assets/legacy
+          cp -a www/. native-android/app/src/main/assets/legacy/
+          test -s native-android/app/src/main/assets/legacy/qpcv1-35.csv
+          test -s native-android/app/src/main/assets/legacy/word.csv
+          test -s native-android/app/src/main/assets/legacy/fonts/qcf-v1/p604.woff2
+
+      - name: Build native debug APK
+        working-directory: native-android
+        run: gradle :app:assembleDebug --no-daemon
+
+      - name: Verify APK and report size
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="native-android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          mkdir -p output
+          cp "$APK" output/Hifz-Track-Native-Debug.apk
+          sha256sum output/Hifz-Track-Native-Debug.apk
+          du -h output/Hifz-Track-Native-Debug.apk
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hifz-Track-Native-Debug-APK
+          path: output/Hifz-Track-Native-Debug.apk
+          if-no-files-found: error
+          retention-days: 30
