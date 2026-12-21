@@ -69,6 +69,15 @@ jobs:
           test -s native-android/app/src/main/assets/legacy/word.csv
           test -s native-android/app/src/main/assets/legacy/fonts/qcf-v1/p604.woff2
 
+      - name: Convert Quran page fonts for Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check fonttools brotli
+          python3 tools/convert_qcf_fonts.py
+          test -s native-android/app/src/main/assets/legacy/fonts/qcf-v1-android/p1.ttf
+          test -s native-android/app/src/main/assets/legacy/fonts/qcf-v1-android/p604.ttf
+
       - name: Build native debug APK
         working-directory: native-android
         run: gradle :app:assembleDebug --no-daemon
