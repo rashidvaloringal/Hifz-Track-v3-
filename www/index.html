@@ -972,9 +972,9 @@ const DB = {
     });
   },
   get(s,k) { return new Promise(res => { try { const tx = this.db.transaction(s,"readonly"); const r = tx.objectStore(s).get(k); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); } catch(e){ res(null);} }); },
-  put(s,v) { return new Promise((res,rej) => { try { const tx = this.db.transaction(s,"readwrite"); tx.objectStore(s).put(v); tx.oncomplete = res; tx.onerror = () => rej(tx.error); } catch(e){ rej(e);} }); },
-  putMany(s,arr) { if (!arr?.length) return Promise.resolve(); return new Promise((res,rej) => { try { const tx = this.db.transaction(s,"readwrite"); const st = tx.objectStore(s); for (const v of arr) st.put(v); tx.oncomplete = res; tx.onerror = () => rej(tx.error); } catch(e){ rej(e);} }); },
-  del(s,k) { return new Promise(res => { try { const tx = this.db.transaction(s,"readwrite"); tx.objectStore(s).delete(k); tx.oncomplete = res; tx.onerror = res; } catch(e){ res();} }); },
+  put(s,v) { return new Promise((res,rej) => { try { const tx = this.db.transaction(s,"readwrite"); tx.objectStore(s).put(v); tx.oncomplete = () => { res(); PersistentData.scheduleBackup(s); }; tx.onerror = () => rej(tx.error); } catch(e){ rej(e);} }); },
+  putMany(s,arr) { if (!arr?.length) return Promise.resolve(); return new Promise((res,rej) => { try { const tx = this.db.transaction(s,"readwrite"); const st = tx.objectStore(s); for (const v of arr) st.put(v); tx.oncomplete = () => { res(); PersistentData.scheduleBackup(s); }; tx.onerror = () => rej(tx.error); } catch(e){ rej(e);} }); },
+  del(s,k) { return new Promise(res => { try { const tx = this.db.transaction(s,"readwrite"); tx.objectStore(s).delete(k); tx.oncomplete = () => { res(); PersistentData.scheduleBackup(s); }; tx.onerror = res; } catch(e){ res();} }); },
   all(s) { return new Promise(res => { try { const tx = this.db.transaction(s,"readonly"); const r = tx.objectStore(s).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); } catch(e){ res([]);} }); },
   clear(s) { return new Promise(res => { try { const tx = this.db.transaction(s,"readwrite"); tx.objectStore(s).clear(); tx.oncomplete = res; tx.onerror = res; } catch(e){ res();} }); },
   wordsRange(first,last) {
@@ -1587,6 +1587,7 @@ const Students = {
     document.getElementById("stuMushaf2").value = "";
     document.getElementById("stuNotes").value = "";
     document.getElementById("stuPhotoFile").value = "";
+    this._photoData = null;
     this.previewPhoto("");
     document.getElementById("studentModal").classList.add("open");
   },
@@ -1604,6 +1605,7 @@ const Students = {
     document.getElementById("stuMushaf2").value = second || "";
     document.getElementById("stuNotes").value = s.notes || "";
     document.getElementById("stuPhotoFile").value = "";
+    this._photoData = null;
     this.previewPhoto(s.photoData || "");
     document.getElementById("studentModal").classList.add("open");
   },
@@ -2596,6 +2598,14 @@ const PersistentData = {
   plugin() {
     return window.Capacitor?.Plugins?.PersistentData || null;
   },
+  _backupTimer: null,
+  _restoring: false,
+  scheduleBackup(store) {
+    if (this._restoring || !this.plugin()) return;
+    if (!["students","assignments","page_states","lessons","marks","drawings","settings"].includes(store)) return;
+    clearTimeout(this._backupTimer);
+    this._backupTimer = setTimeout(() => this.backupNow(), 2500);
+  },
   async chooseFolder() {
     const p = this.plugin();
     if (!p) { U.toast("Permanent folder access is available in the Android app."); return; }
@@ -2641,9 +2651,12 @@ const PersistentData = {
       const data = JSON.parse(r.json);
       if (!data || data.app !== "Al-Halaqah" || !Array.isArray(data.students)) throw new Error("Backup format is invalid.");
       if (data.settings) { State.settings = Settings.merge(structuredClone(DEFAULT_SETTINGS), data.settings); await Settings.save(); }
-      for (const st of ["students","assignments","page_states","lessons","marks","drawings"]) {
-        if (Array.isArray(data[st])) await DB.putMany(st, data[st]);
-      }
+      this._restoring = true;
+      try {
+        for (const st of ["students","assignments","page_states","lessons","marks","drawings"]) {
+          if (Array.isArray(data[st])) await DB.putMany(st, data[st]);
+        }
+      } finally { this._restoring = false; }
       U.toast("Previous data restored from permanent folder");
       return true;
     } catch (e) { console.error(e); U.toast("Previous backup could not be restored"); return false; }
@@ -2759,6 +2772,15 @@ const App = {
     }
 
     // Initialize the lesson date picker once during app startup (not in Institution settings).
+    const photoPicker = document.getElementById("stuPhotoFile");
+    if (photoPicker) photoPicker.addEventListener("change", async () => {
+      try {
+        const data = await Students.readPhoto(photoPicker.files?.[0]);
+        Students._photoData = data || null;
+        Students.previewPhoto(data || "");
+      } catch (e) { photoPicker.value = ""; U.toast(e.message || "Photo could not be loaded"); }
+    });
+
     const datePicker = document.getElementById("lessonDatePicker");
     State.selectedLessonDate = U.today();
     if (datePicker) {
