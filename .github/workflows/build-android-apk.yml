@@ -921,7 +921,7 @@ jobs:
           test -x "$APKSIGNER" || { echo "apksigner is unavailable"; exit 1; }
           CERT_OUTPUT="$("$APKSIGNER" verify --verbose --print-certs "$APK")"
           printf '%s\\n' "$CERT_OUTPUT"
-          echo "$CERT_OUTPUT" | grep -F "Signer #1 certificate SHA-256 digest: 7d9a010094171d6c58acb3c8b5eebe839398817d8b233a72b2b67adb ed73dac3" >/dev/null || {
+          echo "$CERT_OUTPUT" | grep -F "Signer #1 certificate SHA-256 digest: 7d9a010094171d6c58acb3c8b5eebe839398817d8b233a72b2b67adbed73dac3" >/dev/null || {
             echo "Release signing certificate does not match the permanent Hifz Track key."
             exit 1
           }
