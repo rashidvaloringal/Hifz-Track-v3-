@@ -632,23 +632,29 @@ jobs:
           print("Application ID preserved: com.alhalaqah.hifz; version 3.0.2 (5).")
           PY
 
-      - name: Add Maven Central mirror and retry transient repository throttling
+      - name: Configure cached Gradle dependencies and reliable Maven mirrors
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Configure Maven Central mirrors for every Android dependency scope
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          from pathlib import Path
-          files = [Path("android/build.gradle"), Path("android/settings.gradle")]
-          mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2" }'
-          for path in files:
-              if not path.exists():
-                  continue
-              source = path.read_text()
-              if mirror not in source:
-                  source = source.replace("mavenCentral()", mirror + "\n        mavenCentral()")
-                  path.write_text(source)
-                  print(f"Added Google-hosted Maven Central mirror to {path}")
-          PY
+          cat > /tmp/hifz-repositories.gradle <<'GRADLE'
+          gradle.beforeSettings { settings ->
+              settings.pluginManagement.repositories {
+                  maven { name = "AliyunCentral"; url = uri("https://maven.aliyun.com/repository/central") }
+                  maven { name = "HuaweiMaven"; url = uri("https://repo.huaweicloud.com/repository/maven/") }
+                  maven { name = "GoogleCentralMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
+              }
+              settings.dependencyResolutionManagement.repositories {
+                  maven { name = "AliyunCentral"; url = uri("https://maven.aliyun.com/repository/central") }
+                  maven { name = "HuaweiMaven"; url = uri("https://repo.huaweicloud.com/repository/maven/") }
+                  maven { name = "GoogleCentralMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
+              }
+          }
+          GRADLE
+          test -s /tmp/hifz-repositories.gradle
+          echo "Configured three independent Maven Central mirrors before standard repositories."
 
       - name: Build APK
         working-directory: android
@@ -658,7 +664,7 @@ jobs:
           chmod +x gradlew
           for attempt in 1 2 3; do
             echo "Gradle build attempt $attempt/3"
-            if ./gradlew assembleDebug --no-daemon --max-workers=2; then
+            if ./gradlew assembleDebug --no-daemon --max-workers=2 --init-script /tmp/hifz-repositories.gradle; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
