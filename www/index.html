@@ -147,7 +147,7 @@ input, select, textarea { font:inherit; outline:none; }
 .qudratullah-mode .qline:last-child { border-bottom:none; }
 
 .word {
-  font-size:clamp(20px, 2.8vh, 32px); line-height:1.18; color:var(--ink);
+  font-size:calc(clamp(20px, 2.8vh, 32px) * var(--quran-font-scale, 1.18)); line-height:1.18; color:var(--ink);
   display:inline-block; font-family:'Amiri',serif; cursor:pointer;
   padding:0 0.5px; border-radius:3px; transition:background 0.12s; position:relative;
 }
@@ -159,14 +159,14 @@ input, select, textarea { font:inherit; outline:none; }
 
 .qudratullah-mode .word {
   font-family:'DigitalKhatt IndoPak','Noto Nastaliq Urdu','Amiri',serif !important;
-  font-size:clamp(14px, 2.1vh, 24px); line-height:1.9;
+  font-size:calc(clamp(14px, 2.1vh, 24px) * var(--quran-font-scale, 1.18)); line-height:1.9;
 }
 
 /* Tablet landscape: scale Quran text to the available page height.
    Keep the existing phone typography and original Mushaf line layout unchanged. */
 @media (min-width:1001px) and (orientation:landscape) {
-  .word { font-size:clamp(28px, 3.7vh, 38px); line-height:1.16; }
-  .qudratullah-mode .word { font-size:clamp(21px, 3vh, 30px); line-height:1.55; }
+  .word { font-size:calc(clamp(28px, 3.7vh, 38px) * var(--quran-font-scale, 1.18)); line-height:1.16; }
+  .qudratullah-mode .word { font-size:calc(clamp(21px, 3vh, 30px) * var(--quran-font-scale, 1.18)); line-height:1.55; }
 }
 
 .surah-head {
@@ -418,6 +418,49 @@ body.app-fullscreen #fullscreenExit { display:flex; }
   .paper { width:210mm; min-height:297mm; box-shadow:none; padding:14mm; margin:0; }
   @page { size:A4; margin:0; }
 }
+
+/* Reader controls and adaptive tablet layout */
+.reader-size-card { padding:16px; background:var(--surface-2); border:1px solid var(--border-2); border-radius:12px; }
+.reader-size-head,.reader-size-controls,.reader-size-range { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.reader-size-head label { color:var(--text-1); font-size:13px; font-weight:700; }
+.reader-size-head strong { color:var(--gold-400); font-size:18px; font-variant-numeric:tabular-nums; }
+.reader-size-controls { margin:14px 0 5px; }
+.reader-size-controls input { flex:1; min-width:0; accent-color:var(--gold-500); height:32px; }
+.reader-size-controls .btn { min-width:48px; font-size:17px; }
+.reader-size-range { color:var(--text-3); font-size:10px; margin-bottom:14px; }
+.reader-preview { padding:18px 10px; margin-bottom:14px; border-radius:9px; background:var(--paper); color:var(--ink); text-align:center; font:700 calc(23px * var(--quran-font-scale, 1.18)) 'Amiri',serif; white-space:nowrap; overflow:hidden; }
+.reader-info { margin-top:14px; padding:12px; border:1px solid var(--border-1); border-radius:10px; }
+.reader-info strong { color:var(--gold-400); font-size:12px; }
+.reader-info p { margin-top:5px; color:var(--text-2); font-size:11px; line-height:1.7; }
+@media (min-width:700px) and (max-width:1000px) {
+  .topbar { min-height:58px; height:auto; padding:7px 10px; gap:8px; }
+  .tb-left { flex:0 0 auto; }
+  .tb-center { flex:1 1 130px; }
+  .tb-right { flex:1 1 100%; justify-content:flex-end; gap:8px; }
+  .lesson-date-picker { width:145px; max-width:none; font-size:12px; }
+  .pill-btn { min-height:38px; max-width:180px; font-size:12px; padding:8px 11px; }
+  .stage { height:calc(100dvh - 116px - 64px); padding:8px; }
+  .mushaf-sheet { max-width:92vw; padding:9px 18px 8px; }
+  .sheet-header { height:24px; font-size:13px; }
+  .sheet-footer { height:22px; }
+  .qline { min-height:0; }
+  .dock { height:64px; }
+}
+@media (min-width:700px) and (max-width:1000px) and (orientation:landscape) {
+  .topbar { min-height:60px; height:60px; flex-wrap:nowrap; }
+  .tb-right { flex:0 1 auto; }
+  .stage { height:calc(100dvh - 60px - 64px); }
+  .mushaf-sheet { max-width:48vw; }
+}
+@media (min-width:1001px) {
+  .stage { padding:10px 14px; }
+  .book-spread { gap:18px; }
+  .mushaf-sheet { max-width:48vw; padding:10px 20px 8px; }
+  .sheet-header { height:26px; font-size:13px; }
+  .sheet-footer { height:22px; }
+  .dock { height:64px; }
+}
+
 </style>
 </head>
 <body>
@@ -626,6 +669,7 @@ body.app-fullscreen #fullscreenExit { display:flex; }
     </div>
     <div class="sheet-tabs">
       <button class="sheet-tab active" data-tab="students" onclick="Settings.tab('students')">🎓 Students</button>
+      <button class="sheet-tab" data-tab="reader" onclick="Settings.tab('reader')">🔎 Mushaf Display</button>
       <button class="sheet-tab" data-tab="institution" onclick="Settings.tab('institution')">🏛 Institution</button>
       <button class="sheet-tab" data-tab="categories" onclick="Settings.tab('categories')">📚 Categories</button>
       <button class="sheet-tab" data-tab="report" onclick="Settings.tab('report')">📄 Report</button>
@@ -638,6 +682,19 @@ body.app-fullscreen #fullscreenExit { display:flex; }
         <div class="section-title">Student Management</div>
         <button class="btn btn-gold btn-block" onclick="Students.openAdd()" style="margin-bottom:12px;">+ Add New Student</button>
         <div class="student-list" id="studentList"></div>
+      </div>
+      <div class="tab-pane" data-pane="reader">
+        <div class="section-title">Mushaf Display / വായനാ ക്രമീകരണം</div>
+        <p style="font-size:12px;color:var(--text-2);line-height:1.7;margin-bottom:14px;">ഖുർആൻ അക്ഷരങ്ങളുടെ വലിപ്പം മാറ്റാം. ഈ ക്രമീകരണം ഈ ഉപകരണത്തിൽ സൂക്ഷിക്കും; 15 വരികളുടെ Mushaf ക്രമം നിലനിർത്തും.</p>
+        <div class="reader-size-card">
+          <div class="reader-size-head"><label for="quranFontScale">Quran Font Size</label><strong id="quranFontScaleValue">118%</strong></div>
+          <div class="reader-size-controls"><button class="btn btn-ghost" type="button" onclick="Settings.adjustFont(-0.05)" aria-label="Decrease Quran font size">A−</button><input id="quranFontScale" type="range" min="0.90" max="1.50" step="0.05" value="1.18" oninput="Settings.previewFont(this.value)" onchange="Settings.saveFont(this.value)"><button class="btn btn-ghost" type="button" onclick="Settings.adjustFont(0.05)" aria-label="Increase Quran font size">A+</button></div>
+          <div class="reader-size-range"><span>90%</span><span>150%</span></div>
+          <div class="reader-preview" aria-label="Quran font preview" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+          <button class="btn btn-ghost btn-block" type="button" onclick="Settings.resetFont()">↺ Reset to Recommended Size</button>
+        </div>
+        <div class="reader-info"><strong>Tablet Layout</strong><p>Portrait: one Mushaf page with larger readable area. Landscape: two-page spread on wide screens. Student, Date, Lesson selectors remain in the top bar.</p></div>
+        <button class="btn btn-primary btn-block" style="margin-top:12px;" onclick="Settings.saveFont(document.getElementById('quranFontScale').value)">Save Display Settings</button>
       </div>
       <div class="tab-pane" data-pane="institution">
         <div class="section-title">Institution Information</div>
@@ -889,7 +946,7 @@ function surahAyahCount(n) { return SURAH_AYAH_COUNT[n] || 0; }
 
 const DEFAULT_SETTINGS = {
   institution: { name:"NOORUL HIDAYA HIFZUL QURAN COLLEGE", runBy:"Noorul Hidaya Islamic Center", address:"", phone:"", teacher:"", department:"Hifz Department" },
-  reader: { defaultMushaf:"madani", defaultPage:1 },
+  reader: { defaultMushaf:"madani", defaultPage:1, fontScale:1.18 },
   lesson: { start:"optional", end:"required" },
   categories: [
     { id:"sabaq", name:"سبق", label:"New Lesson" },
@@ -1347,15 +1404,51 @@ const Settings = {
     document.getElementById("sheetScrim").classList.add("open");
     this.tab(tab);
     if (tab === "students") Students.renderList();
+    if (tab === "reader") this.renderFont();
     if (tab === "data") { Ingest.updateFontUI(); PWA.updateCacheInfo(); }
   },
   closeSheet(e) { if (e && e.target !== e.currentTarget) return; document.getElementById("sheetScrim").classList.remove("open"); },
   tab(name) {
     document.querySelectorAll(".sheet-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
     document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.dataset.pane === name));
-    const titles = { students:"Students", institution:"Institution", categories:"Lesson Categories", report:"Report Settings", audio:"Audio Settings", data:"Data & Sync", about:"About Al-Halaqah" };
+    const titles = { students:"Students", reader:"Mushaf Display", institution:"Institution", categories:"Lesson Categories", report:"Report Settings", audio:"Audio Settings", data:"Data & Sync", about:"About Al-Halaqah" };
     document.getElementById("sheetTitle").textContent = titles[name] || "Settings";
   },
+  renderFont() {
+    const value = Number(State.settings.reader?.fontScale || 1.18);
+    const slider = document.getElementById("quranFontScale");
+    if (slider) slider.value = String(value);
+    const label = document.getElementById("quranFontScaleValue");
+    if (label) label.textContent = Math.round(value * 100) + "%";
+    this.applyFont(value);
+  },
+  applyFont(value) {
+    const scale = Math.max(0.90, Math.min(1.50, Number(value) || 1.18));
+    document.documentElement.style.setProperty("--quran-font-scale", String(scale));
+    const label = document.getElementById("quranFontScaleValue");
+    if (label) label.textContent = Math.round(scale * 100) + "%";
+    return scale;
+  },
+  previewFont(value) { this.applyFont(value); },
+  async saveFont(value) {
+    const scale = this.applyFont(value);
+    State.settings.reader = State.settings.reader || {};
+    State.settings.reader.fontScale = scale;
+    await this.save();
+    const slider = document.getElementById("quranFontScale");
+    if (slider) slider.value = String(scale);
+    U.toast("Quran font size saved: " + Math.round(scale * 100) + "%");
+    if (State.quranReady) await Reader.render();
+  },
+  adjustFont(delta) {
+    const slider = document.getElementById("quranFontScale");
+    const current = Number(slider?.value || State.settings.reader?.fontScale || 1.18);
+    const next = Math.max(0.90, Math.min(1.50, Math.round((current + delta) * 100) / 100));
+    if (slider) slider.value = String(next);
+    this.previewFont(next);
+    this.saveFont(next);
+  },
+  resetFont() { const slider = document.getElementById("quranFontScale"); if (slider) slider.value = "1.18"; this.saveFont(1.18); },
   render() {
     const s = State.settings;
     const $ = id => document.getElementById(id);
@@ -1372,6 +1465,7 @@ const Settings = {
     if ($("lessonEndMode")) $("lessonEndMode").value = s.lesson.end || "required";
     if ($("audioReciter")) $("audioReciter").value = s.audio.reciter || "Alafasy_128kbps";
     this.renderCategories();
+    this.applyFont(s.reader?.fontScale || 1.18);
   },
   renderCategories() {
     const box = document.getElementById("categoryList");
