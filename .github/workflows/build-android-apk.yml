@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - ui-ux-reorganization
 
 permissions:
   contents: read
@@ -39,6 +40,21 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
           cmdline-tools-version: 'latest'
+
+      - name: Download the 604 Quran Foundation QCF Hafs V1 page fonts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p www/fonts/qcf-v1
+          seq 1 604 | xargs -P 12 -I{} bash -c 'curl --fail --silent --show-error --location --retry 3 --retry-delay 2 "https://verses.quran.foundation/fonts/quran/hafs/v1/woff2/p{}.woff2" -o "www/fonts/qcf-v1/p{}.woff2"'
+          python3 - <<'PY'
+          from pathlib import Path
+          folder = Path("www/fonts/qcf-v1")
+          missing = [f"p{i}.woff2" for i in range(1,605) if not (folder/f"p{i}.woff2").is_file() or (folder/f"p{i}.woff2").stat().st_size < 100]
+          if missing:
+              raise SystemExit("Missing or invalid QCF page fonts: " + ", ".join(missing[:30]))
+          print("Verified all 604 QCF Hafs V1 page fonts.")
+          PY
 
       - name: Verify required app source
         shell: bash
@@ -828,122 +844,33 @@ jobs:
           test -s /tmp/hifz-repositories.gradle
           echo "Configured three independent Maven Central mirrors before standard repositories."
 
-      - name: Validate permanent release signing secrets
-        shell: bash
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-            if [ -z "${!name:-}" ]; then
-              echo "::error::Missing GitHub Actions secret: $name. Add the permanent signing secrets before building."
-              exit 1
-            fi
-          done
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/hifz-release.jks
-          test -s android/app/hifz-release.jks
-          keytool -list -keystore android/app/hifz-release.jks -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
-          {
-            echo "ANDROID_KEYSTORE_FILE=$GITHUB_WORKSPACE/android/app/hifz-release.jks"
-            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
-            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS"
-            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
-          } >> "$GITHUB_ENV"
-          cat >> android/app/build.gradle <<'GRADLE'
-
-          // Permanent Hifz Track release identity. Never replace this signing key.
-          android {
-              signingConfigs {
-                  hifzPermanentRelease {
-                      storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))
-                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
-                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
-                  }
-              }
-              buildTypes {
-                  release {
-                      signingConfig signingConfigs.hifzPermanentRelease
-                      minifyEnabled false
-                  }
-              }
-          }
-          GRADLE
-          echo "Permanent release keystore verified and configured."
-
-      - name: Build signed release APK
+      - name: Build debug APK for isolated UI branch
         working-directory: android
         shell: bash
         run: |
           set -euo pipefail
           chmod +x gradlew
-          for attempt in 1 2 3; do
-            echo "Gradle release build attempt $attempt/3"
-            if ./gradlew assembleRelease --no-daemon --max-workers=2 --init-script /tmp/hifz-repositories.gradle; then
-              exit 0
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              echo "Dependency repository may be throttling requests; waiting before retry."
-              sleep $((attempt * 30))
-            fi
-          done
-          echo "Gradle release build failed after three attempts."
-          exit 1
+          ./gradlew assembleDebug --no-daemon --max-workers=2 --init-script /tmp/hifz-repositories.gradle
 
-      - name: Verify and prepare APK
+      - name: Verify and prepare debug APK
         shell: bash
         run: |
           set -euo pipefail
-          APK="android/app/build/outputs/apk/release/app-release.apk"
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           AAPT="$ANDROID_HOME/build-tools/34.0.0/aapt"
-          test -x "$AAPT" || { echo "aapt is unavailable; cannot verify package metadata"; exit 1; }
+          test -x "$AAPT"
           BADGING="$("$AAPT" dump badging "$APK")"
-          printf '%s\\n' "$BADGING" | python3 -c '
-          import sys
-          lines = sys.stdin.read().splitlines()
-          package = next((line for line in lines if line.startswith("package:")), "")
-          quote = chr(39)
-          fields = {}
-          for token in package.split():
-              if "=" in token:
-                  key, value = token.split("=", 1)
-                  fields[key] = value.strip(quote)
-          expected = {"name": "com.alhalaqah.hifz", "versionCode": "8", "versionName": "3.1.0"}
-          actual = {key: fields.get(key) for key in expected}
-          if actual != expected:
-              print("Unexpected APK package metadata:", package)
-              print("Parsed metadata:", actual)
-              raise SystemExit(1)
-          icons = [line for line in lines if line.startswith("application-icon-")]
-          if not icons:
-              print("APK badging did not report an embedded launcher icon.")
-              raise SystemExit(1)
-          print("Verified APK metadata:", package)
-          print("Embedded launcher icon entries:", "; ".join(icons))
-          '
-          echo "APK package identity, update version, and embedded launcher icon verified."
-          APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
-          test -x "$APKSIGNER" || { echo "apksigner is unavailable"; exit 1; }
-          CERT_OUTPUT="$("$APKSIGNER" verify --verbose --print-certs "$APK")"
-          printf '%s\\n' "$CERT_OUTPUT"
-          echo "$CERT_OUTPUT" | grep -F "Signer #1 certificate SHA-256 digest: 7d9a010094171d6c58acb3c8b5eebe839398817d8b233a72b2b67adbed73dac3" >/dev/null || {
-            echo "Release signing certificate does not match the permanent Hifz Track key."
-            exit 1
-          }
-
+          printf '%s\\n' "$BADGING" | grep -F "package: name='com.alhalaqah.hifz'" >/dev/null
           mkdir -p output
-          cp "$APK" output/Hifz-Track-v3-Lite-v3.1.0.apk
-          sha256sum output/Hifz-Track-v3-Lite-v3.1.0.apk
-          du -h output/Hifz-Track-v3-Lite-v3.1.0.apk
+          cp "$APK" output/Hifz-Track-v3-UI-Branch-debug.apk
+          sha256sum output/Hifz-Track-v3-UI-Branch-debug.apk
+          du -h output/Hifz-Track-v3-UI-Branch-debug.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Hifz-Track-v3-Lite-v3.1.0-APK
-          path: output/Hifz-Track-v3-Lite-v3.1.0.apk
+          name: Hifz-Track-v3-UI-Branch-debug-APK
+          path: output/Hifz-Track-v3-UI-Branch-debug.apk
           if-no-files-found: error
           retention-days: 30
