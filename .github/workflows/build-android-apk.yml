@@ -163,16 +163,19 @@ jobs:
                       writeChild(tree, "HifzTrack-latest.json", "application/json", json.getBytes(StandardCharsets.UTF_8));
                       JSONArray photos = new JSONArray(call.getString("photos", "[]"));
                       Uri photoFolder = ensureFolder(tree, "student_photos");
+                      java.util.HashSet<String> keep = new java.util.HashSet<>();
                       for (int i = 0; i < photos.length(); i++) {
                           JSONObject photo = photos.getJSONObject(i);
                           String name = photo.optString("name", "");
                           String data = photo.optString("dataUrl", "");
                           int comma = data.indexOf(',');
                           if (name.isEmpty() || comma < 0) continue;
+                          keep.add(name);
                           byte[] bytes = Base64.decode(data.substring(comma + 1), Base64.DEFAULT);
                           String mime = data.startsWith("data:image/png") ? "image/png" : "image/jpeg";
                           writeChild(photoFolder, name, mime, bytes);
                       }
+                      prunePhotos(photoFolder, keep);
                       JSObject out = new JSObject(); out.put("saved", true); out.put("photoCount", photos.length()); call.resolve(out);
                   } catch (Exception e) { call.reject("Permanent backup failed: " + e.getMessage(), e); }
               }
@@ -219,6 +222,22 @@ jobs:
                       }
                   } catch (Exception ignored) {}
                   return null;
+              }
+
+              private void prunePhotos(Uri folder, java.util.Set<String> keep) {
+                  try {
+                      Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(folder, DocumentsContract.getDocumentId(folder));
+                      String[] projection = { DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME };
+                      try (Cursor cursor = getContext().getContentResolver().query(children, projection, null, null, null)) {
+                          if (cursor != null) while (cursor.moveToNext()) {
+                              String name = cursor.getString(1);
+                              if (name != null && !keep.contains(name)) {
+                                  Uri stale = DocumentsContract.buildDocumentUriUsingTree(folder, cursor.getString(0));
+                                  DocumentsContract.deleteDocument(getContext().getContentResolver(), stale);
+                              }
+                          }
+                      }
+                  } catch (Exception ignored) {}
               }
 
               private void writeChild(Uri parent, String name, String mime, byte[] bytes) throws Exception {
