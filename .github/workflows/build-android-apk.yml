@@ -838,7 +838,7 @@ jobs:
               if "=" in token:
                   key, value = token.split("=", 1)
                   fields[key] = value.strip(quote)
-          expected = {"name": "com.alhalaqah.hifz", "versionCode": "5", "versionName": "3.0.3"}
+          expected = {"name": "com.alhalaqah.hifz", "versionCode": "7", "versionName": "3.0.4"}
           actual = {key: fields.get(key) for key in expected}
           if actual != expected:
               print("Unexpected APK package metadata:", package)
