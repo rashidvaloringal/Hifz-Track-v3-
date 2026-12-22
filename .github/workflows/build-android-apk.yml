@@ -679,16 +679,22 @@ jobs:
           test -x "$AAPT" || { echo "aapt is unavailable; cannot verify package metadata"; exit 1; }
           BADGING="$("$AAPT" dump badging "$APK")"
           printf '%s\\n' "$BADGING" | python3 -c '
-          import re, sys
+          import sys
           lines = sys.stdin.read().splitlines()
           package = next((line for line in lines if line.startswith("package:")), "")
+          quote = chr(39)
+          fields = {}
+          for token in package.split():
+              if "=" in token:
+                  key, value = token.split("=", 1)
+                  fields[key] = value.strip(quote)
           expected = {"name": "com.alhalaqah.hifz", "versionCode": "5", "versionName": "3.0.2"}
-          actual = {key: (re.search(key + "='([^']*)'", package) or [None, None])[1] for key in expected}
+          actual = {key: fields.get(key) for key in expected}
           if actual != expected:
               print("Unexpected APK package metadata:", package)
               print("Parsed metadata:", actual)
               raise SystemExit(1)
-          icons = [line for line in lines if line.startswith("application-icon-") or (line.startswith("application:") and "icon=" in line)]
+          icons = [line for line in lines if line.startswith("application-icon-")]
           if not icons:
               print("APK badging did not report an embedded launcher icon.")
               raise SystemExit(1)
