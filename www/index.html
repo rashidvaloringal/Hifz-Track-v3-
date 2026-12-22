@@ -2613,8 +2613,15 @@ const PersistentData = {
       const r = await p.chooseFolder();
       if (r?.selected) {
         const el = document.getElementById("persistentStorageStatus");
-        if (el) el.textContent = "Permanent backup folder selected. Backup will be stored there.";
-        await this.backupNow();
+        if (el) el.textContent = "Permanent backup folder selected. Checking for an existing backup…";
+        const restored = await this.restoreIfEmpty();
+        if (restored) {
+          await App.reload();
+          if (el) el.textContent = "Previous data restored. Automatic backups are enabled.";
+        } else {
+          await this.backupNow();
+          if (el) el.textContent = "Permanent backup folder selected. Automatic backups are enabled.";
+        }
       }
     } catch (e) { U.toast("Folder selection failed: " + (e.message || e)); }
   },
@@ -2645,16 +2652,25 @@ const PersistentData = {
     const p = this.plugin();
     if (!p) return false;
     try {
-      if ((await DB.all("students")).length) return false;
+      const existingStudents = await DB.all("students");
+      const hasUserRecords = (await DB.all("lessons")).length || (await DB.all("marks")).length || (await DB.all("drawings")).length;
+      const onlyEmptyStarter = existingStudents.length === 1 && existingStudents[0].id === "stu_default" && !hasUserRecords;
+      if (existingStudents.length && !onlyEmptyStarter) return false;
       const r = await p.readLatestBackup();
       if (!r?.found || !r.json) return false;
       const data = JSON.parse(r.json);
       if (!data || data.app !== "Al-Halaqah" || !Array.isArray(data.students)) throw new Error("Backup format is invalid.");
-      if (data.settings) { State.settings = Settings.merge(structuredClone(DEFAULT_SETTINGS), data.settings); await Settings.save(); }
       this._restoring = true;
       try {
+        if (onlyEmptyStarter) {
+          for (const st of ["students","assignments","page_states"]) await DB.clear(st);
+        }
+        if (data.settings) { State.settings = Settings.merge(structuredClone(DEFAULT_SETTINGS), data.settings); await DB.put("settings", { id:"app", value:State.settings }); }
         for (const st of ["students","assignments","page_states","lessons","marks","drawings"]) {
-          if (Array.isArray(data[st])) await DB.putMany(st, data[st]);
+          if (Array.isArray(data[st])) {
+            await DB.clear(st);
+            await DB.putMany(st, data[st]);
+          }
         }
       } finally { this._restoring = false; }
       U.toast("Previous data restored from permanent folder");
