@@ -715,7 +715,8 @@ body.app-fullscreen #fullscreenExit { display:flex; }
         <div class="progress-bar"><div class="progress-fill" id="fontBar"></div></div>
         <div style="font-size:11px;color:var(--gold-400);font-weight:600;margin:7px 0;" id="fontCount">Fonts will be prepared automatically when online</div>
         <div style="font-size:11px;color:var(--text-2);margin:0 0 18px;" id="fontStatus">All page-specific fonts are prepared automatically; no manual download is required.</div>
-        <div class="section-title">Backup & Restore</div>
+        <div class="section-title">Permanent Backup & Restore</div>
+        <p style="font-size:11px;color:var(--text-3);line-height:1.6;margin:0 0 9px;">Create or select an Internal Storage folder named HifzTrack. Student records and photos will be backed up there automatically after changes.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-gold" style="flex:1;" onclick="PersistentData.chooseFolder()">📁 Select permanent folder</button>
           <button class="btn btn-ghost" style="flex:1;" onclick="PersistentData.backupNow()">💾 Backup now</button>
