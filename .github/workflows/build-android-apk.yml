@@ -308,9 +308,10 @@ jobs:
               }
 
               private void writeChild(Uri parent, String name, String mime, byte[] bytes) throws Exception {
-                  Uri file = findChild(parent, name);
-                  if (file == null) file = DocumentsContract.createDocument(getContext().getContentResolver(), parent, mime, name);
-                  if (file == null) throw new IllegalStateException("Could not create " + name);
+                  Uri parentDocument = asDocumentUri(parent);
+                  Uri file = findChild(parentDocument, name);
+                  if (file == null) file = DocumentsContract.createDocument(getContext().getContentResolver(), parentDocument, mime, name);
+                  if (file == null) throw new IllegalStateException("Could not create " + name + " in the selected folder. Check that the folder allows file creation.");
                   try (OutputStream out = getContext().getContentResolver().openOutputStream(file, "wt")) {
                       if (out == null) throw new IllegalStateException("Could not write " + name);
                       out.write(bytes); out.flush();
