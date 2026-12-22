@@ -624,12 +624,12 @@ jobs:
               raise SystemExit("Unexpected application ID; refusing to create an incompatible update APK.")
           gradle = Path("android/app/build.gradle")
           text = gradle.read_text()
-          text, code = re.subn(r'versionCode\s+\d+', 'versionCode 5', text, count=1)
-          text, name = re.subn(r"versionName\s+['\"][^'\"]+['\"]", 'versionName "3.0.2"', text, count=1)
+          text, code = re.subn(r'versionCode\s+\d+', 'versionCode 6', text, count=1)
+          text, name = re.subn(r"versionName\s+['\"][^'\"]+['\"]", 'versionName "3.0.3"', text, count=1)
           if not code or not name:
               raise SystemExit("Could not safely set Android versionCode/versionName.")
           gradle.write_text(text)
-          print("Application ID preserved: com.alhalaqah.hifz; version 3.0.2 (5).")
+          print("Application ID preserved: com.alhalaqah.hifz; version 3.0.3 (5).")
           PY
 
       - name: Configure cached Gradle dependencies and reliable Maven mirrors
@@ -694,7 +694,7 @@ jobs:
               if "=" in token:
                   key, value = token.split("=", 1)
                   fields[key] = value.strip(quote)
-          expected = {"name": "com.alhalaqah.hifz", "versionCode": "5", "versionName": "3.0.2"}
+          expected = {"name": "com.alhalaqah.hifz", "versionCode": "5", "versionName": "3.0.3"}
           actual = {key: fields.get(key) for key in expected}
           if actual != expected:
               print("Unexpected APK package metadata:", package)
@@ -709,14 +709,14 @@ jobs:
           '
           echo "APK package identity, update version, and embedded launcher icon verified."
           mkdir -p output
-          cp "$APK" output/Hifz-Track-v3-Lite-v3.0.2.apk
-          sha256sum output/Hifz-Track-v3-Lite-v3.0.2.apk
-          du -h output/Hifz-Track-v3-Lite-v3.0.2.apk
+          cp "$APK" output/Hifz-Track-v3-Lite-v3.0.3.apk
+          sha256sum output/Hifz-Track-v3-Lite-v3.0.3.apk
+          du -h output/Hifz-Track-v3-Lite-v3.0.3.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Hifz-Track-v3-Lite-v3.0.2-APK
-          path: output/Hifz-Track-v3-Lite-v3.0.2.apk
+          name: Hifz-Track-v3-Lite-v3.0.3-APK
+          path: output/Hifz-Track-v3-Lite-v3.0.3.apk
           if-no-files-found: error
           retention-days: 30
