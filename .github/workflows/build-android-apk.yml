@@ -239,7 +239,7 @@ jobs:
           marker = "registerPlugin(ImmersiveModePlugin.class);"
           if "PersistentDataPlugin.class" not in s:
               if marker not in s: raise SystemExit("Immersive plugin registration not found")
-              s = s.replace(marker, marker + "\\n        registerPlugin(PersistentDataPlugin.class);")
+              s = s.replace(marker, marker + "\n        registerPlugin(PersistentDataPlugin.class);")
           p.write_text(s)
           print("PersistentDataPlugin registered.")
           PY
@@ -768,12 +768,12 @@ jobs:
               raise SystemExit("Unexpected application ID; refusing to create an incompatible update APK.")
           gradle = Path("android/app/build.gradle")
           text = gradle.read_text()
-          text, code = re.subn(r'versionCode\s+\d+', 'versionCode 6', text, count=1)
-          text, name = re.subn(r"versionName\s+['\"][^'\"]+['\"]", 'versionName "3.0.3"', text, count=1)
+          text, code = re.subn(r'versionCode\s+\d+', 'versionCode 7', text, count=1)
+          text, name = re.subn(r"versionName\s+['\"][^'\"]+['\"]", 'versionName "3.0.4"', text, count=1)
           if not code or not name:
               raise SystemExit("Could not safely set Android versionCode/versionName.")
           gradle.write_text(text)
-          print("Application ID preserved: com.alhalaqah.hifz; version 3.0.3 (5).")
+          print("Application ID preserved: com.alhalaqah.hifz; version 3.0.4 (7).")
           PY
 
       - name: Configure cached Gradle dependencies and reliable Maven mirrors
@@ -853,14 +853,14 @@ jobs:
           '
           echo "APK package identity, update version, and embedded launcher icon verified."
           mkdir -p output
-          cp "$APK" output/Hifz-Track-v3-Lite-v3.0.3.apk
-          sha256sum output/Hifz-Track-v3-Lite-v3.0.3.apk
-          du -h output/Hifz-Track-v3-Lite-v3.0.3.apk
+          cp "$APK" output/Hifz-Track-v3-Lite-v3.0.4.apk
+          sha256sum output/Hifz-Track-v3-Lite-v3.0.4.apk
+          du -h output/Hifz-Track-v3-Lite-v3.0.4.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Hifz-Track-v3-Lite-v3.0.3-APK
-          path: output/Hifz-Track-v3-Lite-v3.0.3.apk
+          name: Hifz-Track-v3-Lite-v3.0.4-APK
+          path: output/Hifz-Track-v3-Lite-v3.0.4.apk
           if-no-files-found: error
           retention-days: 30
