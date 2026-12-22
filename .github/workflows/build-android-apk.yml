@@ -683,7 +683,7 @@ jobs:
           lines = sys.stdin.read().splitlines()
           package = next((line for line in lines if line.startswith("package:")), "")
           expected = {"name": "com.alhalaqah.hifz", "versionCode": "5", "versionName": "3.0.2"}
-          actual = {key: (re.search(key + r"=\\x27([^\\x27]*)\\x27", package) or [None, None])[1] for key in expected}
+          actual = {key: (re.search(key + "='([^']*)'", package) or [None, None])[1] for key in expected}
           if actual != expected:
               print("Unexpected APK package metadata:", package)
               print("Parsed metadata:", actual)
