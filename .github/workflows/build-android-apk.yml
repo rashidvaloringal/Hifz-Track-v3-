@@ -333,6 +333,27 @@ jobs:
           print("PersistentDataPlugin registered.")
           PY
 
+      - name: Add offline audio playback plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          MAIN="android/app/src/main/java/com/alhalaqah/hifz/MainActivity.java"
+          PLUGIN="android/app/src/main/java/com/alhalaqah/hifz/OfflineAudioPlugin.java"
+          test -s native-android/java/com/alhalaqah/hifz/OfflineAudioPlugin.java
+          cp native-android/java/com/alhalaqah/hifz/OfflineAudioPlugin.java "$PLUGIN"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/java/com/alhalaqah/hifz/MainActivity.java")
+          s = p.read_text()
+          marker = "registerPlugin(ImmersiveModePlugin.class);"
+          if marker not in s:
+              raise SystemExit("Immersive plugin registration not found")
+          if "OfflineAudioPlugin.class" not in s:
+              s = s.replace(marker, marker + "\\n        registerPlugin(OfflineAudioPlugin.class);")
+          p.write_text(s)
+          print("OfflineAudioPlugin copied and registered.")
+          PY
+
       - name: Add native Android PDF document generation
         shell: bash
         run: |
