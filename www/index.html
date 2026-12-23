@@ -498,6 +498,49 @@ body.app-fullscreen .reader-nav { display:none !important; }
 .r-student-photo { width:76px; height:76px; object-fit:cover; border-radius:10px; border:1px solid #c5a059; }
 .r-info { align-items:center; }
 
+
+/* ===== Professional layout refinement ===== */
+.sheet-panel {
+  width:min(1040px,calc(100vw - 32px)); max-height:min(88vh,900px);
+  display:grid; grid-template-columns:210px minmax(0,1fr); grid-template-rows:auto minmax(0,1fr);
+  border-radius:18px 18px 0 0;
+}
+.sheet-head { grid-column:1 / -1; }
+.sheet-tabs {
+  grid-column:1; grid-row:2; flex-direction:column; align-items:stretch; overflow-y:auto; overflow-x:hidden;
+  padding:14px 10px; border-bottom:0; border-right:1px solid var(--border-1); background:var(--surface-1); gap:6px;
+}
+.sheet-tab { text-align:left; padding:11px 12px; border-radius:9px; font-size:12px; }
+.sheet-body { grid-column:2; grid-row:2; min-width:0; padding:20px 24px 28px; }
+.reader-nav-hint { color:var(--text-3); font-size:11px; font-weight:600; text-align:center; flex:1; }
+.reader-page-btn { min-width:104px; }
+.reader-size-card { background:var(--surface-2); border:1px solid var(--border-2); border-radius:13px; padding:14px; }
+.reader-size-controls input[type=range] { flex:1; min-width:80px; accent-color:var(--gold-500); }
+.reader-info { border:1px solid var(--border-2); border-radius:12px; padding:13px 15px; background:var(--surface-2); }
+.reader-info p { line-height:1.7; }
+.paper .progress-ledger { width:100%; border-collapse:collapse; font-size:10px; margin-top:12px; table-layout:fixed; }
+.paper .progress-ledger th { background:var(--emerald-700); color:#fff; padding:9px 6px; text-align:left; font-size:9px; }
+.paper .progress-ledger td { border:1px solid #d9dfdb; padding:8px 6px; vertical-align:top; line-height:1.5; overflow-wrap:anywhere; }
+.paper .progress-ledger tbody tr:nth-child(even) { background:#f7f9f7; }
+.paper .report-subline { display:block; color:#777; font-size:9px; margin-top:3px; }
+.paper .report-status { display:inline-block; border-radius:10px; padding:3px 6px; font-size:8px; font-weight:700; white-space:nowrap; }
+.paper .report-status.complete { background:#e2f2e8; color:#17643e; }
+.paper .report-status.pending { background:#fff0d8; color:#80500a; }
+.paper .summary { grid-template-columns:repeat(3,minmax(0,1fr)); }
+@media (max-width:700px) {
+  .sheet-panel { width:100%; max-height:92vh; grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr); border-radius:18px 18px 0 0; }
+  .sheet-head { grid-column:1; grid-row:1; }
+  .sheet-tabs { grid-column:1; grid-row:2; flex-direction:row; align-items:center; overflow-x:auto; overflow-y:hidden; padding:8px 10px; border-right:0; border-bottom:1px solid var(--border-1); }
+  .sheet-tab { flex:0 0 auto; text-align:center; padding:8px 11px; }
+  .sheet-body { grid-column:1; grid-row:3; padding:14px 14px 24px; }
+  .reader-nav-hint { font-size:9px; }
+  .reader-page-btn { min-width:72px; padding:0 7px; }
+  .paper .summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (min-width:701px) {
+  .sheet-panel { bottom:50%; transform:translate(-50%,50%) scale(.98); opacity:0; }
+  .sheet-scrim.open .sheet-panel { transform:translate(-50%,50%) scale(1); opacity:1; }
+}
 </style>
 </head>
 <body>
@@ -601,11 +644,7 @@ body.app-fullscreen .reader-nav { display:none !important; }
 
 <nav class="reader-nav" aria-label="Quran page controls">
   <button class="reader-page-btn" onclick="Reader.prev()" title="Previous page" aria-label="Previous page">› <span>السابق</span></button>
-  <div class="reader-zoom-controls">
-    <button class="reader-zoom-btn" onclick="Reader.zoom(-0.1)" aria-label="Zoom out" title="Zoom out">−</button>
-    <button class="reader-zoom-btn zoom-reset" onclick="Reader.resetZoom()" aria-label="Reset zoom" title="Reset zoom">100%</button>
-    <button class="reader-zoom-btn" onclick="Reader.zoom(0.1)" aria-label="Zoom in" title="Zoom in">＋</button>
-  </div>
+  <div class="reader-nav-hint">Swipe to turn pages · Pinch to zoom</div>
   <button class="reader-page-btn" onclick="Reader.next()" title="Next page" aria-label="Next page"><span>التالي</span> ‹</button>
 </nav>
 
@@ -657,11 +696,7 @@ body.app-fullscreen .reader-nav { display:none !important; }
   <button class="menu-item" onclick="Menus.closeAll(); Marks.clearPage()"><span class="ico">🗑</span><span>Clear Page Marks</span></button>
   <button class="menu-item" onclick="Menus.closeAll(); Pencil.clearPage()"><span class="ico">🧽</span><span>Clear Page Pencil</span></button>
   <div class="menu-divider"></div>
-  <button class="menu-item" onclick="Menus.closeAll(); Settings.open('institution')"><span class="ico">🏛</span><span>Institution</span></button>
-  <button class="menu-item" onclick="Menus.closeAll(); Settings.open('report')"><span class="ico">📄</span><span>Report Settings</span></button>
-  <button class="menu-item" onclick="Menus.closeAll(); Settings.open('data')"><span class="ico">⬇</span><span>Batch Download / Sync</span></button>
-  <div class="menu-divider"></div>
-  <button class="menu-item" onclick="Menus.closeAll(); Settings.open('about')"><span class="ico">ℹ️</span><span>About</span></button>
+  <button class="menu-item" onclick="Menus.closeAll(); Settings.open('reader')"><span class="ico">⚙️</span><span>All Settings</span></button>
 </div>
 
 <div class="menu" id="ayahMenu" style="min-width:220px;">
@@ -690,12 +725,8 @@ body.app-fullscreen .reader-nav { display:none !important; }
     <button class="drawer-item" onclick="UI.closeDrawer(); Reader.jump()"><span class="ico">🔢</span><span>Go to Page</span></button>
     <button class="drawer-item" onclick="UI.closeDrawer(); Reader.changeMushaf(State.currentMushaf === 'madani' ? 'indopak' : 'madani')"><span class="ico">🔄</span><span>Switch Mushaf</span></button>
 
-    <div class="drawer-label">Management</div>
-    <button class="drawer-item" onclick="UI.closeDrawer(); Settings.open('students')"><span class="ico">🎓</span><span>Students</span></button>
-    <button class="drawer-item" onclick="UI.closeDrawer(); Settings.open('institution')"><span class="ico">🏛</span><span>Institution</span></button>
-    <button class="drawer-item" onclick="UI.closeDrawer(); Settings.open('categories')"><span class="ico">📚</span><span>Lesson Categories</span></button>
-    <button class="drawer-item" onclick="UI.closeDrawer(); Settings.open('report')"><span class="ico">📄</span><span>Report Settings</span></button>
-    <button class="drawer-item" onclick="UI.closeDrawer(); Settings.open('audio')"><span class="ico">🔊</span><span>Audio Settings</span></button>
+    <div class="drawer-label">Management & Settings</div>
+    <button class="drawer-item" onclick="UI.closeDrawer(); Settings.open('students')"><span class="ico">⚙️</span><span>All Settings & Management</span></button>
     <button class="drawer-item" onclick="UI.closeDrawer(); Lessons.open()"><span class="ico">📋</span><span>Lesson History</span></button>
 
     <div class="drawer-label">Data</div>
@@ -739,6 +770,17 @@ body.app-fullscreen .reader-nav { display:none !important; }
           <div class="reader-size-range"><span>90%</span><span>150%</span></div>
           <div class="reader-preview" aria-label="Quran font preview" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
           <button class="btn btn-ghost btn-block" type="button" onclick="Settings.resetFont()">↺ Reset to Recommended Size</button>
+        </div>
+        <div class="reader-size-card" style="margin-top:12px;">
+          <div class="reader-size-head"><label for="readerZoomScale">Mushaf Page Zoom</label><strong id="readerZoomScaleValue">100%</strong></div>
+          <div class="reader-size-controls">
+            <button class="btn btn-ghost" type="button" onclick="Settings.adjustZoom(-0.05)" aria-label="Decrease page zoom">−</button>
+            <input id="readerZoomScale" type="range" min="0.75" max="1.80" step="0.05" value="1" oninput="Settings.previewZoom(this.value)" onchange="Settings.saveZoom(this.value)">
+            <button class="btn btn-ghost" type="button" onclick="Settings.adjustZoom(0.05)" aria-label="Increase page zoom">＋</button>
+          </div>
+          <div class="reader-size-range"><span>75%</span><span>180%</span></div>
+          <button class="btn btn-ghost btn-block" type="button" onclick="Settings.resetZoom()">↺ Reset page zoom</button>
+          <p style="font-size:11px;color:var(--text-3);line-height:1.6;margin-top:8px;">Page zoom is kept here so the Mushaf stays clear and the reading area remains free of extra controls. Two-finger pinch zoom also works.</p>
         </div>
         <div class="reader-info"><strong>Tablet Layout</strong><p>Portrait: one Mushaf page with larger readable area. Landscape: two-page spread on wide screens. Student, Date, Lesson selectors remain in the top bar.</p></div>
         <button class="btn btn-primary btn-block" style="margin-top:12px;" onclick="Settings.saveFont(document.getElementById('quranFontScale').value)">Save Display Settings</button>
@@ -815,10 +857,8 @@ body.app-fullscreen .reader-nav { display:none !important; }
           <button class="btn btn-primary" onclick="Sync.download()">⬇ Batch Download</button>
           <button class="btn btn-danger" onclick="Sync.clearQuran()">Clear Cache</button>
         </div>
-        <div class="section-title">QPC Page Fonts (604 pages)</div>
-        <div class="progress-bar"><div class="progress-fill" id="fontBar"></div></div>
-        <div style="font-size:11px;color:var(--gold-400);font-weight:600;margin:7px 0;" id="fontCount">Fonts will be prepared automatically when online</div>
-        <div style="font-size:11px;color:var(--text-2);margin:0 0 18px;" id="fontStatus">All page-specific fonts are prepared automatically; no manual download is required.</div>
+        <div class="section-title">QPC Page Fonts</div>
+        <div class="reader-info"><strong>604 page fonts included</strong><p>The page-specific QCF fonts are bundled with this application. No separate font download or setup is required.</p></div>
         <div class="section-title">Permanent Backup & Restore</div>
         <p style="font-size:11px;color:var(--text-3);line-height:1.6;margin:0 0 9px;">Create or select an Internal Storage folder named HifzTrack. Student records and photos will be backed up there automatically after changes.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -993,7 +1033,7 @@ function surahAyahCount(n) { return SURAH_AYAH_COUNT[n] || 0; }
 
 const DEFAULT_SETTINGS = {
   institution: { name:"NOORUL HIDAYA HIFZUL QURAN COLLEGE", runBy:"Noorul Hidaya Islamic Center", address:"", phone:"", teacher:"", department:"Hifz Department" },
-  reader: { defaultMushaf:"madani", defaultPage:1, fontScale:1.18 },
+  reader: { defaultMushaf:"madani", defaultPage:1, fontScale:1.18, zoomScale:1 },
   lesson: { start:"optional", end:"required" },
   categories: [
     { id:"sabaq", name:"سبق", label:"New Lesson" },
@@ -1129,13 +1169,6 @@ const Ingest = {
       await this.updateFontUI();
       const splash = document.getElementById("splash");
       if (splash) splash.style.display = "none";
-      if (navigator.onLine) {
-        const all = await DB.all("fonts");
-        const ready = all.filter(f => /^p\\d+$/.test(f.name)).length;
-        if (ready < 604) {
-          this.autoResumeFonts().catch(err => console.warn("Background font retry failed", err));
-        }
-      }
       return;
     }
     const status = document.getElementById("splashStatus");
@@ -1158,12 +1191,7 @@ const Ingest = {
       // continue preparing in the background and resume on a later online launch.
       const splash = document.getElementById("splash");
       if (splash) splash.style.display = "none";
-      if (navigator.onLine) {
-        this.autoResumeFonts().catch(err => console.warn("Background font preparation failed", err));
-      } else {
-        const fs = document.getElementById("fontStatus");
-        if (fs) fs.textContent = "Core data is ready. Connect to prepare the remaining page fonts.";
-      }
+      // All 604 QCF page fonts are packaged locally; no bulk download is needed.
     } catch (e) {
       console.error(e);
       status.textContent = "Error: " + e.message;
@@ -1496,6 +1524,33 @@ const Settings = {
     this.saveFont(next);
   },
   resetFont() { const slider = document.getElementById("quranFontScale"); if (slider) slider.value = "1.18"; this.saveFont(1.18); },
+  previewZoom(value) {
+    const scale = Math.max(0.75, Math.min(1.80, Number(value) || 1));
+    const label = document.getElementById("readerZoomScaleValue");
+    if (label) label.textContent = Math.round(scale * 100) + "%";
+    Reader.setZoom(scale);
+  },
+  async saveZoom(value) {
+    const scale = Math.max(0.75, Math.min(1.80, Number(value) || 1));
+    State.settings.reader = State.settings.reader || {};
+    State.settings.reader.zoomScale = scale;
+    Reader.setZoom(scale);
+    await this.save();
+    U.toast("Mushaf zoom saved: " + Math.round(scale * 100) + "%");
+  },
+  adjustZoom(delta) {
+    const slider = document.getElementById("readerZoomScale");
+    const current = Number(slider?.value || State.settings.reader?.zoomScale || 1);
+    const next = Math.max(0.75, Math.min(1.80, Math.round((current + delta) * 100) / 100));
+    if (slider) slider.value = String(next);
+    this.previewZoom(next);
+    this.saveZoom(next);
+  },
+  resetZoom() {
+    const slider = document.getElementById("readerZoomScale");
+    if (slider) slider.value = "1";
+    this.saveZoom(1);
+  },
   render() {
     const s = State.settings;
     const $ = id => document.getElementById(id);
@@ -1513,6 +1568,12 @@ const Settings = {
     if ($("audioReciter")) $("audioReciter").value = s.audio.reciter || "Alafasy_128kbps";
     this.renderCategories();
     this.applyFont(s.reader?.fontScale || 1.18);
+    const zoom = Number(s.reader?.zoomScale || 1);
+    const zoomSlider = $("readerZoomScale");
+    if (zoomSlider) zoomSlider.value = String(zoom);
+    const zoomLabel = $("readerZoomScaleValue");
+    if (zoomLabel) zoomLabel.textContent = Math.round(zoom * 100) + "%";
+    Reader.setZoom(zoom);
   },
   renderCategories() {
     const box = document.getElementById("categoryList");
@@ -2187,6 +2248,7 @@ const Lesson = {
       categoryName: cat?.name || catId,
       categoryLabel: cat?.label || "",
       lessonDate: State.selectedLessonDate || U.today(),
+      startedDate: State.selectedLessonDate || U.today(),
       fromSurah: document.getElementById("lesStartSurah").value.trim(),
       fromAyah: Number(document.getElementById("lesStartAyah").value) || null,
       fromPage: Number(document.getElementById("lesStartPage").value) || null,
@@ -2225,6 +2287,7 @@ const Lesson = {
     if (!s) return;
     const catId = document.getElementById("lesCategory").value;
     const cat = State.settings.categories.find(c => c.id === catId);
+    const active = State.currentLessonId ? State.lessons.find(l => l.id === State.currentLessonId) : null;
     const lesson = {
       id: State.currentLessonId || U.id("lesson"),
       studentId: s.id,
@@ -2232,16 +2295,18 @@ const Lesson = {
       categoryId: catId,
       categoryName: cat?.name || catId,
       categoryLabel: cat?.label || "",
-      lessonDate: State.selectedLessonDate || U.today(),
+      lessonDate: active?.lessonDate || active?.startedDate || State.selectedLessonDate || U.today(),
+      startedDate: active?.startedDate || active?.lessonDate || State.selectedLessonDate || U.today(),
+      endedDate: State.selectedLessonDate || U.today(),
       fromSurah: document.getElementById("lesFromSurah").value.trim(),
       fromAyah: Number(document.getElementById("lesFromAyah").value) || null,
       fromPage: Number(document.getElementById("lesFromPage").value) || null,
       toSurah: document.getElementById("lesToSurah").value.trim(),
       toAyah: Number(document.getElementById("lesToAyah").value) || null,
       toPage: Number(document.getElementById("lesToPage").value) || null,
-      startedAt: (State.currentLessonId && State.lessons.find(l => l.id === State.currentLessonId)?.startedAt) || null,
+      startedAt: active?.startedAt || null,
       endedAt: new Date().toISOString(),
-      createdAt: (State.currentLessonId && State.lessons.find(l => l.id === State.currentLessonId)?.createdAt) || new Date().toISOString()
+      createdAt: active?.createdAt || new Date().toISOString()
     };
     await DB.put("lessons", lesson);
     State.currentLessonId = null;
@@ -2384,6 +2449,10 @@ const Reader = {
     stage.dataset.zoom = String(value);
     stage.style.setProperty("--reader-zoom", String(value));
     if (nav) nav.textContent = Math.round(value * 100) + "%";
+    const slider = document.getElementById("readerZoomScale");
+    const label = document.getElementById("readerZoomScaleValue");
+    if (slider) slider.value = String(value);
+    if (label) label.textContent = Math.round(value * 100) + "%";
   },
   jump() {
     const max = CONFIG[State.currentMushaf].pages;
@@ -2667,28 +2736,26 @@ const Report = {
     const rng = this.range();
     let lessons = State.lessons.slice();
     if (selId !== "all" && selId !== "all-separate") lessons = lessons.filter(l => l.studentId === selId);
-    if (rng.from) lessons = lessons.filter(l => l.lessonDate >= rng.from);
-    if (rng.to) lessons = lessons.filter(l => l.lessonDate <= rng.to);
+    lessons = lessons.filter(l => {
+      const startDate = l.startedDate || l.lessonDate || (l.startedAt || "").slice(0,10);
+      const endDate = l.endedDate || (l.endedAt || "").slice(0,10) || startDate;
+      return (!rng.from || endDate >= rng.from) && (!rng.to || startDate <= rng.to);
+    });
     lessons.sort((a,b) => (a.lessonDate||"").localeCompare(b.lessonDate||""));
     const student = State.students.find(s => s.id === selId);
-    const grouped = {};
-    lessons.forEach(l => { (grouped[l.lessonDate] = grouped[l.lessonDate] || []).push(l); });
-    const dates = Object.keys(grouped).sort();
     const cats = State.settings.categories;
-    const headerCells = cats.map(c => '<th><div class="ar">' + U.esc(c.name) + '</div><div class="ml">' + U.esc(c.label) + '</div></th>').join("");
-    const body = dates.map(date => {
-      const cells = cats.map(c => {
-        const ent = grouped[date].filter(l => l.categoryId === c.id);
-        if (!ent.length) return "<td>—</td>";
-        return "<td>" + ent.map(l =>
-          '<div class="entry">' +
-          '<div class="entry-surah"><small>From</small> ' + U.esc(l.fromSurah || "-") + (l.fromAyah ? " · " + l.fromAyah : "") + '</div>' +
-          '<span class="entry-page">Page ' + (l.fromPage || "-") + '</span>' +
-          '<div class="entry-surah" style="margin-top:4px;"><small>To</small> ' + U.esc(l.toSurah || "-") + (l.toAyah ? " · " + l.toAyah : "") + '</div>' +
-          '<span class="entry-page">Page ' + (l.toPage || "-") + '</span></div>'
-        ).join("") + "</td>";
-      }).join("");
-      return "<tr><td>" + U.date(date) + "</td>" + cells + "</tr>";
+    const timeLabel = value => value ? new Date(value).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}) : "—";
+    const body = lessons.map(l => {
+      const startDate = l.startedDate || l.lessonDate || (l.startedAt || "").slice(0,10);
+      const endDate = l.endedDate || (l.endedAt || "").slice(0,10);
+      const category = cats.find(c => c.id === l.categoryId);
+      const started = (l.fromSurah || "—") + (l.fromAyah ? " · " + l.fromAyah : "") + " · Page " + (l.fromPage || "—");
+      const ended = l.endedAt ? (l.toSurah || "—") + (l.toAyah ? " · " + l.toAyah : "") + " · Page " + (l.toPage || "—") : "Not completed";
+      return '<tr><td>' + U.date(startDate) + (endDate && endDate !== startDate ? '<small class="report-subline">End: ' + U.date(endDate) + '</small>' : '') + '</td>' +
+        '<td><b class="ar">' + U.esc(category?.name || l.categoryName || "—") + '</b><small class="report-subline">' + U.esc(category?.label || l.categoryLabel || "") + '</small></td>' +
+        '<td>' + U.esc(started) + '<small class="report-subline">' + timeLabel(l.startedAt) + '</small></td>' +
+        '<td>' + U.esc(ended) + '<small class="report-subline">' + (l.endedAt ? timeLabel(l.endedAt) : "—") + '</small></td>' +
+        '<td><span class="report-status ' + (l.endedAt ? "complete" : "pending") + '">' + (l.endedAt ? "Completed" : "In progress") + '</span></td></tr>';
     }).join("");
     const marks = State.marks.filter(m => (selId === "all" || selId === "all-separate" || m.studentId === selId) && (!rng.from || (m.createdAt || "").slice(0,10) >= rng.from) && (!rng.to || (m.createdAt || "").slice(0,10) <= rng.to));
     const ghalat = marks.filter(m => m.type === "ghalat").length;
@@ -2710,11 +2777,13 @@ const Report = {
       '<div><b>Mushaf:</b> ' + (student ? U.esc(CONFIG[student.mushafId]?.name || "-") : "All") + '</div>' +
       '<div><b>Period:</b> ' + period + '</div>' +
       '<div><b>Generated:</b> ' + U.date(U.today()) + '</div></div>' +
-      '<table><thead><tr><th>Date</th>' + headerCells + '</tr></thead><tbody>' +
-      (body || '<tr><td colspan="' + (cats.length + 1) + '" style="padding:30px;color:#888;">No records.</td></tr>') +
+      '<table class="progress-ledger"><thead><tr><th>Start date</th><th>Lesson</th><th>Started from</th><th>Ended at</th><th>Status</th></tr></thead><tbody>' +
+      (body || '<tr><td colspan="5" style="padding:30px;color:#888;">No records.</td></tr>') +
       '</tbody></table>' +
       '<div class="summary">' +
-      '<div class="sum-box"><b>' + lessons.length + '</b><span>Lessons</span></div>' +
+      '<div class="sum-box"><b>' + lessons.length + '</b><span>Total lessons</span></div>' +
+      '<div class="sum-box"><b>' + lessons.filter(l => !!l.endedAt).length + '</b><span>Completed</span></div>' +
+      '<div class="sum-box"><b>' + lessons.filter(l => !l.endedAt).length + '</b><span>In progress</span></div>' +
       '<div class="sum-box"><b>' + pages + '</b><span>Pages</span></div>' +
       '<div class="sum-box"><b>' + ghalat + '</b><span>Ghalat</span></div>' +
       '<div class="sum-box"><b>' + tajweed + '</b><span>Tajweed</span></div></div>' +
@@ -2740,8 +2809,8 @@ const Report = {
       const student = State.students.find(st => st.id === id);
       const lessons = State.lessons.filter(l =>
         (id === "all" || l.studentId === id) &&
-        (!rng.from || l.lessonDate >= rng.from) &&
-        (!rng.to || l.lessonDate <= rng.to)
+        (!rng.from || (l.endedDate || (l.endedAt || "").slice(0,10) || l.lessonDate) >= rng.from) &&
+        (!rng.to || (l.startedDate || l.lessonDate) <= rng.to)
       ).slice().sort((a,b) => (a.lessonDate || "").localeCompare(b.lessonDate || ""));
       const marks = State.marks.filter(m => (id === "all" || m.studentId === id) && (!rng.from || (m.createdAt || "").slice(0,10) >= rng.from) && (!rng.to || (m.createdAt || "").slice(0,10) <= rng.to));
       const pages = new Set(lessons.map(l => l.studentId + "_" + l.mushafId + "_" + (l.toPage || l.fromPage))).size;
@@ -2757,7 +2826,7 @@ const Report = {
         generated: U.date(U.today()),
         categories,
         lessons: lessons.map(l => ({
-          date:U.date(l.lessonDate || ""),
+          date:U.date(l.startedDate || l.lessonDate || ""),
           categoryId:l.categoryId || "",
           categoryName:l.categoryName || (categories.find(c => c.id === l.categoryId)?.label || l.categoryId || ""),
           fromSurah:l.fromSurah || "-",
@@ -2765,7 +2834,14 @@ const Report = {
           toSurah:l.toSurah || l.fromSurah || "-",
           toAyah:l.toAyah || l.fromAyah || "",
           fromPage:l.fromPage || "-",
-          toPage:l.toPage || l.fromPage || "-"
+          toPage:l.toPage || l.fromPage || "-",
+          startedAt:l.startedAt || "",
+          endedAt:l.endedAt || "",
+          startedDate:l.startedDate || l.lessonDate || "",
+          endedDate:l.endedDate || (l.endedAt || "").slice(0,10),
+          started:(l.fromSurah || "-") + (l.fromAyah ? " · " + l.fromAyah : "") + " · Page " + (l.fromPage || "-") + (l.startedAt ? " · " + new Date(l.startedAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) : ""),
+          ended:l.endedAt ? (l.toSurah || "-") + (l.toAyah ? " · " + l.toAyah : "") + " · Page " + (l.toPage || "-") + " · " + new Date(l.endedAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) : "Not completed",
+          status:l.endedAt ? "Completed" : "In progress"
         })),
         summary: {
           lessons:lessons.length,
@@ -3024,6 +3100,7 @@ const App = {
 
     document.getElementById("brandName").textContent = State.settings.institution.name || "Al-Halaqah";
     Reader.sync();
+    Reader.setZoom(State.settings.reader?.zoomScale || 1);
     Students.updateBadge();
     Menus.updateStudentPill();
     Menus.updateLessonPill();

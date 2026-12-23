@@ -483,90 +483,49 @@ jobs:
                   y = Math.max(old + 158, y + 4);
               }
 
-                            private void drawReportTableHeader(JSONArray categories, float dateW, float catW, int headerH) {
+                            private void drawReportTableHeader(float[] widths, String[] labels, int headerH) {
                   Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG); fill.setColor(0xff00543f);
                   Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG); stroke.setColor(0xffc9d0cc); stroke.setStyle(Paint.Style.STROKE); stroke.setStrokeWidth(0.8f);
                   float x = LEFT;
-                  canvas.drawRect(x, y, x + dateW, y + headerH, fill);
-                  drawCellText("Date", x, y, dateW, headerH, 10, 0xffffffff, true, false);
-                  x += dateW;
-                  for (int i=0; i<categories.length(); i++) {
-                      JSONObject cat = categories.optJSONObject(i);
-                      canvas.drawRect(x, y, x + catW, y + headerH, fill);
-                      if (cat != null) {
-                          drawCellText(cat.optString("name", ""), x, y + 3, catW, 31, 10, 0xffffffff, true, true);
-                          drawCellText(cat.optString("label", ""), x, y + 33, catW, 25, 9, 0xffdcefe8, false, false);
-                      }
-                      x += catW;
+                  for (int i=0; i<labels.length; i++) {
+                      canvas.drawRect(x, y, x + widths[i], y + headerH, fill);
+                      drawCellText(labels[i], x, y, widths[i], headerH, 9, 0xffffffff, true, false);
+                      canvas.drawRect(x, y, x + widths[i], y + headerH, stroke);
+                      x += widths[i];
                   }
-                  x = LEFT;
-                  canvas.drawRect(x, y, x + dateW, y + headerH, stroke);
-                  x += dateW;
-                  for (int i=0; i<categories.length(); i++) { canvas.drawRect(x, y, x + catW, y + headerH, stroke); x += catW; }
-
               }
 
-          private void drawReportTable(JSONObject data) {
+              private void drawReportTable(JSONObject data) {
                   Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
                   stroke.setColor(0xffc9d0cc); stroke.setStyle(Paint.Style.STROKE); stroke.setStrokeWidth(0.8f);
-                  JSONArray categories = data.optJSONArray("categories");
                   JSONArray lessons = data.optJSONArray("lessons");
-                  if (categories == null) categories = new JSONArray();
                   if (lessons == null) lessons = new JSONArray();
-                  int cols = categories.length() + 1;
                   float tableW = RIGHT - LEFT;
-                  float dateW = tableW * 0.27f;
-                  float catW = (tableW - dateW) / Math.max(1, categories.length());
-                  int headerH = 64;
-                  if (y + headerH + 65 > PAGE_H - 45) newPage();
-                  drawReportTableHeader(categories, dateW, catW, headerH);
-                  // Reserve the header's vertical space before drawing the first date/data row.
-                  y += headerH;
-
-                  java.util.LinkedHashMap<String, java.util.List<JSONObject>> grouped = new java.util.LinkedHashMap<>();
+                  float[] widths = {tableW * 0.15f, tableW * 0.19f, tableW * 0.27f, tableW * 0.27f, tableW * 0.12f};
+                  String[] labels = {"Start date", "Lesson", "Started from", "Ended at", "Status"};
+                  int headerH = 34, rowH = 66;
+                  if (y + headerH + rowH > PAGE_H - 45) newPage();
+                  drawReportTableHeader(widths, labels, headerH); y += headerH;
                   for (int i=0; i<lessons.length(); i++) {
                       JSONObject lesson = lessons.optJSONObject(i); if (lesson == null) continue;
-                      String date = lesson.optString("date", "");
-                      if (!grouped.containsKey(date)) grouped.put(date, new java.util.ArrayList<JSONObject>());
-                      grouped.get(date).add(lesson);
-                  }
-                  for (String date : grouped.keySet()) {
-                      java.util.List<JSONObject> dayLessons = grouped.get(date);
-                      int maxEntries = 1;
-                      for (int ci=0; ci<categories.length(); ci++) {
-                          JSONObject cat = categories.optJSONObject(ci); String id = cat == null ? "" : cat.optString("id", "");
-                          int count=0; for (JSONObject lesson : dayLessons) if (id.equals(lesson.optString("categoryId",""))) count++;
-                          maxEntries = Math.max(maxEntries, count);
-                      }
-                      int rowH = Math.max(68, maxEntries * 48 + 16);
-                      if (y + rowH > PAGE_H - 70) {
-                          newPage();
-                          y = 56;
-                          drawReportTableHeader(categories, dateW, catW, headerH);
-                          y += headerH;
-                      }
+                      if (y + rowH > PAGE_H - 70) { newPage(); y = 56; drawReportTableHeader(widths, labels, headerH); y += headerH; }
+                      String[] values = {
+                          lesson.optString("date", ""),
+                          lesson.optString("categoryName", ""),
+                          lesson.optString("started", lesson.optString("fromSurah", "-")),
+                          lesson.optString("ended", lesson.optString("toSurah", "Not completed")),
+                          lesson.optString("status", lesson.optString("endedAt", "").isEmpty() ? "In progress" : "Completed")
+                      };
                       float x = LEFT;
-                      canvas.drawRect(x, y, x + dateW, y + rowH, stroke);
-                      drawCellText(formatReportDate(date), x, y, dateW, rowH, 10, 0xff222222, false, false);
-                      x += dateW;
-                      for (int ci=0; ci<categories.length(); ci++) {
-                          JSONObject cat = categories.optJSONObject(ci); String id = cat == null ? "" : cat.optString("id", "");
-                          canvas.drawRect(x, y, x + catW, y + rowH, stroke);
-                          int entryY = y + 12;
-                          for (JSONObject lesson : dayLessons) {
-                              if (!id.equals(lesson.optString("categoryId",""))) continue;
-                              String surah = lesson.optString("toSurah", lesson.optString("fromSurah", "-"));
-                              String ayah = lesson.optString("toAyah", lesson.optString("fromAyah", ""));
-                              drawCellText(surah + (ayah.isEmpty() ? "" : " · " + ayah), x + 3, entryY, catW - 6, 25, 10, 0xff00543f, true, true);
-                              String pageText = "Page " + lesson.optString("toPage", lesson.optString("fromPage", "-"));
-                              drawPill(pageText, x, entryY + 25, catW);
-                              entryY += 48;
-                          }
-                          x += catW;
+                      for (int c=0; c<values.length; c++) {
+                          canvas.drawRect(x, y, x + widths[c], y + rowH, stroke);
+                          int color = c == 4 && "Completed".equals(values[c]) ? 0xff17643e : 0xff333333;
+                          drawCellText(values[c], x + 3, y + 4, widths[c] - 6, rowH - 8, c == 4 ? 8 : 9, color, c == 4, c == 1);
+                          x += widths[c];
                       }
                       y += rowH;
                   }
-                  if (grouped.isEmpty()) {
+                  if (lessons.length() == 0) {
                       canvas.drawRect(LEFT, y, RIGHT, y + 55, stroke);
                       drawCellText("No records.", LEFT, y, tableW, 55, 10, 0xff888888, false, false);
                       y += 55;
