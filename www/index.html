@@ -381,16 +381,27 @@ input, select, textarea { font:inherit; outline:none; }
   background:rgba(15,23,20,.82); color:#fff; border:1px solid rgba(255,255,255,.35);
   font-size:24px; align-items:center; justify-content:center;
 }
-body.app-fullscreen .topbar, body.app-fullscreen .dock { display:none !important; }
+body.app-fullscreen .dock { display:none !important; }
+body.app-fullscreen .topbar {
+  position:fixed; top:0; left:0; right:0; z-index:1120;
+  display:flex !important; height:52px; min-height:52px;
+  background:rgba(10,15,13,.96); backdrop-filter:blur(12px);
+}
 body.app-fullscreen .stage {
-  position:fixed; inset:0; z-index:1100; height:100vh; height:100dvh;
-  width:100vw; padding:0 !important; margin:0;
+  position:fixed; top:52px; bottom:46px; left:0; right:0;
+  z-index:1100; height:auto; width:100vw; padding:0 !important; margin:0;
+}
+body.app-fullscreen .reader-nav {
+  position:fixed; left:0; right:0; bottom:0; z-index:1120;
+  display:flex !important; height:46px; min-height:46px;
+  background:rgba(10,15,13,.97); border-top:1px solid var(--border-1);
+  padding-bottom:env(safe-area-inset-bottom);
 }
 body.app-fullscreen .mushaf-sheet {
   height:100%; max-height:100%; border-radius:0; outline:none;
   padding:8px 14px 6px;
 }
-body.app-fullscreen #fullscreenExit { display:flex; }
+body.app-fullscreen #fullscreenExit { display:none !important; }
 @media (max-width:1000px), (orientation:portrait) {
   body.app-fullscreen .mushaf-sheet { padding:8px 14px 6px; }
 }
@@ -541,6 +552,26 @@ body.app-fullscreen .reader-nav { display:none !important; }
   .sheet-panel { bottom:50%; transform:translate(-50%,50%) scale(.98); opacity:0; }
   .sheet-scrim.open .sheet-panel { transform:translate(-50%,50%) scale(1); opacity:1; }
 }
+
+/* ===== Page-turn motion and fullscreen controls ===== */
+.book-spread { transform-style:preserve-3d; backface-visibility:hidden; }
+.book-spread.page-turn-next { animation:mushafTurnNext 360ms cubic-bezier(.22,.72,.24,1) both; }
+.book-spread.page-turn-prev { animation:mushafTurnPrev 360ms cubic-bezier(.22,.72,.24,1) both; }
+@keyframes mushafTurnNext {
+  0% { opacity:.72; transform:perspective(1200px) translateX(22px) rotateY(-5deg); }
+  100% { opacity:1; transform:perspective(1200px) translateX(0) rotateY(0); }
+}
+@keyframes mushafTurnPrev {
+  0% { opacity:.72; transform:perspective(1200px) translateX(-22px) rotateY(5deg); }
+  100% { opacity:1; transform:perspective(1200px) translateX(0) rotateY(0); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .book-spread.page-turn-next,.book-spread.page-turn-prev { animation:none !important; }
+}
+body.app-fullscreen .topbar .tb-left { min-width:0; }
+body.app-fullscreen .topbar .tb-center { min-width:0; }
+body.app-fullscreen .topbar .tb-right { flex-shrink:0; }
+body.app-fullscreen .reader-page-btn { min-width:92px; }
 </style>
 </head>
 <body>
@@ -2425,18 +2456,19 @@ const Reader = {
     this.sync();
     await this.render();
   },
-  async go(v) {
+  async go(v, turnDirection = null) {
     let p = Number(v);
     if (!Number.isFinite(p)) p = 1;
     const max = CONFIG[State.currentMushaf].pages;
     p = Math.max(1, Math.min(max, Math.floor(p)));
     State.currentPage = p;
+    this.pendingTurnDirection = turnDirection;
     await this.saveState();
     this.sync();
     await this.render();
   },
-  prev() { if (State.currentPage > 1) this.go(State.currentPage - 1); },
-  next() { if (State.currentPage < CONFIG[State.currentMushaf].pages) this.go(State.currentPage + 1); },
+  prev() { if (State.currentPage > 1) this.go(State.currentPage - 1, "prev"); },
+  next() { if (State.currentPage < CONFIG[State.currentMushaf].pages) this.go(State.currentPage + 1, "next"); },
   zoom(delta) {
     const current = Number(document.getElementById("stage").dataset.zoom || 1);
     const next = Math.max(0.75, Math.min(1.8, Math.round((current + delta) * 100) / 100));
@@ -2675,6 +2707,18 @@ const Reader = {
         await this.renderSheet(l, "Left");
       }
       if (myToken !== State.renderToken) return;
+      if (this.pendingTurnDirection) {
+        const direction = this.pendingTurnDirection;
+        this.pendingTurnDirection = null;
+        const spreadEl = document.getElementById("bookSpread");
+        if (spreadEl) {
+          spreadEl.classList.remove("page-turn-next", "page-turn-prev");
+          void spreadEl.offsetWidth;
+          spreadEl.classList.add(direction === "next" ? "page-turn-next" : "page-turn-prev");
+          clearTimeout(this.turnAnimationTimer);
+          this.turnAnimationTimer = setTimeout(() => spreadEl.classList.remove("page-turn-next", "page-turn-prev"), 380);
+        }
+      }
     } finally {
       if (myToken === State.renderToken) State.renderLock = false;
     }
@@ -2744,18 +2788,29 @@ const Report = {
     lessons.sort((a,b) => (a.lessonDate||"").localeCompare(b.lessonDate||""));
     const student = State.students.find(s => s.id === selId);
     const cats = State.settings.categories;
-    const timeLabel = value => value ? new Date(value).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}) : "—";
-    const body = lessons.map(l => {
-      const startDate = l.startedDate || l.lessonDate || (l.startedAt || "").slice(0,10);
-      const endDate = l.endedDate || (l.endedAt || "").slice(0,10);
-      const category = cats.find(c => c.id === l.categoryId);
-      const started = (l.fromSurah || "—") + (l.fromAyah ? " · " + l.fromAyah : "") + " · Page " + (l.fromPage || "—");
-      const ended = l.endedAt ? (l.toSurah || "—") + (l.toAyah ? " · " + l.toAyah : "") + " · Page " + (l.toPage || "—") : "Not completed";
-      return '<tr><td>' + U.date(startDate) + (endDate && endDate !== startDate ? '<small class="report-subline">End: ' + U.date(endDate) + '</small>' : '') + '</td>' +
-        '<td><b class="ar">' + U.esc(category?.name || l.categoryName || "—") + '</b><small class="report-subline">' + U.esc(category?.label || l.categoryLabel || "") + '</small></td>' +
-        '<td>' + U.esc(started) + '<small class="report-subline">' + timeLabel(l.startedAt) + '</small></td>' +
-        '<td>' + U.esc(ended) + '<small class="report-subline">' + (l.endedAt ? timeLabel(l.endedAt) : "—") + '</small></td>' +
-        '<td><span class="report-status ' + (l.endedAt ? "complete" : "pending") + '">' + (l.endedAt ? "Completed" : "In progress") + '</span></td></tr>';
+    const grouped = {};
+    lessons.forEach(l => {
+      const date = l.startedDate || l.lessonDate || (l.startedAt || "").slice(0,10);
+      (grouped[date] = grouped[date] || []).push(l);
+    });
+    const dates = Object.keys(grouped).sort();
+    const headerCells = cats.map(c => '<th><div class="ar">' + U.esc(c.name) + '</div><div class="ml">' + U.esc(c.label) + '</div></th>').join("");
+    const body = dates.map(date => {
+      const cells = cats.map(c => {
+        const entries = grouped[date].filter(l => l.categoryId === c.id);
+        if (!entries.length) return "<td>—</td>";
+        return "<td>" + entries.map(l => {
+          const start = (l.fromSurah || "—") + (l.fromAyah ? " · " + l.fromAyah : "");
+          const end = l.endedAt ? (l.toSurah || "—") + (l.toAyah ? " · " + l.toAyah : "") : "Not completed";
+          return '<div class="entry">' +
+            '<div class="entry-surah"><small>From</small> ' + U.esc(start) + '</div>' +
+            '<span class="entry-page">Page ' + U.esc(l.fromPage || "—") + '</span>' +
+            '<div class="entry-surah" style="margin-top:4px;"><small>To</small> ' + U.esc(end) + '</div>' +
+            '<span class="entry-page">Page ' + U.esc(l.endedAt ? (l.toPage || "—") : "—") + '</span>' +
+            '</div>';
+        }).join("") + "</td>";
+      }).join("");
+      return "<tr><td>" + U.date(date) + "</td>" + cells + "</tr>";
     }).join("");
     const marks = State.marks.filter(m => (selId === "all" || selId === "all-separate" || m.studentId === selId) && (!rng.from || (m.createdAt || "").slice(0,10) >= rng.from) && (!rng.to || (m.createdAt || "").slice(0,10) <= rng.to));
     const ghalat = marks.filter(m => m.type === "ghalat").length;
@@ -2777,13 +2832,11 @@ const Report = {
       '<div><b>Mushaf:</b> ' + (student ? U.esc(CONFIG[student.mushafId]?.name || "-") : "All") + '</div>' +
       '<div><b>Period:</b> ' + period + '</div>' +
       '<div><b>Generated:</b> ' + U.date(U.today()) + '</div></div>' +
-      '<table class="progress-ledger"><thead><tr><th>Start date</th><th>Lesson</th><th>Started from</th><th>Ended at</th><th>Status</th></tr></thead><tbody>' +
-      (body || '<tr><td colspan="5" style="padding:30px;color:#888;">No records.</td></tr>') +
+      '<table><thead><tr><th>Date</th>' + headerCells + '</tr></thead><tbody>' +
+      (body || '<tr><td colspan="' + (cats.length + 1) + '" style="padding:30px;color:#888;">No records.</td></tr>') +
       '</tbody></table>' +
       '<div class="summary">' +
-      '<div class="sum-box"><b>' + lessons.length + '</b><span>Total lessons</span></div>' +
-      '<div class="sum-box"><b>' + lessons.filter(l => !!l.endedAt).length + '</b><span>Completed</span></div>' +
-      '<div class="sum-box"><b>' + lessons.filter(l => !l.endedAt).length + '</b><span>In progress</span></div>' +
+      '<div class="sum-box"><b>' + lessons.length + '</b><span>Lessons</span></div>' +
       '<div class="sum-box"><b>' + pages + '</b><span>Pages</span></div>' +
       '<div class="sum-box"><b>' + ghalat + '</b><span>Ghalat</span></div>' +
       '<div class="sum-box"><b>' + tajweed + '</b><span>Tajweed</span></div></div>' +
