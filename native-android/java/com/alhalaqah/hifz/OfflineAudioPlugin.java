@@ -118,16 +118,18 @@ public class OfflineAudioPlugin extends Plugin {
         }
     }
 
-    private Uri findChildFile(Uri treeUri, String targetName) {
+    private Uri findChildFile(Uri audioDocumentUri, String targetName) {
         try {
-            String docId = DocumentsContract.getTreeDocumentId(treeUri);
-            Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId);
+            String rootId = DocumentsContract.getTreeDocumentId(audioDocumentUri);
+            String audioFolderId = DocumentsContract.getDocumentId(audioDocumentUri);
+            Uri rootTree = DocumentsContract.buildTreeDocumentUri(audioDocumentUri.getAuthority(), rootId);
+            Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(rootTree, audioFolderId);
             String[] projection = { DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME };
             try (Cursor c = getContext().getContentResolver().query(childrenUri, projection, null, null, null)) {
                 if (c != null) while (c.moveToNext()) {
                     String name = c.getString(1);
                     if (name != null && name.equalsIgnoreCase(targetName))
-                        return DocumentsContract.buildDocumentUriUsingTree(treeUri, c.getString(0));
+                        return DocumentsContract.buildDocumentUriUsingTree(rootTree, c.getString(0));
                 }
             }
         } catch (Exception ignored) {}
