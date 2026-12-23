@@ -102,10 +102,40 @@ public class PersistentDataPlugin extends Plugin {
     public void getStatus(PluginCall call) {
         Uri root = savedTree();
         JSObject out = new JSObject();
-        out.put("configured", root != null);
-        out.put("rootUri", root == null ? "" : root.toString());
-        try { out.put("audioUri", root == null ? "" : ensureFolder(root, "Audio").toString()); }
-        catch (Exception e) { out.put("audioUri", ""); }
+        try {
+            if (root != null) {
+                if (!"HifzTrack".equalsIgnoreCase(displayName(root))) {
+                    Uri legacyBackup = findChild(root, "HifzTrack-latest.json");
+                    root = asTreeUri(ensureFolder(root, "HifzTrack"));
+                    Uri backup = ensureFolder(root, "Backup");
+                    if (legacyBackup != null && findChild(backup, "HifzTrack-latest.json") == null) {
+                        try (InputStream in = getContext().getContentResolver().openInputStream(legacyBackup);
+                             ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+                            if (in != null) {
+                                byte[] buffer = new byte[8192]; int n;
+                                while ((n = in.read(buffer)) != -1) bytes.write(buffer, 0, n);
+                                writeChild(backup, "HifzTrack-latest.json", "application/json", bytes.toByteArray());
+                            }
+                        }
+                    }
+                    getContext().getSharedPreferences(PREFS, 0).edit().putString(TREE, root.toString()).apply();
+                }
+                Uri audio = ensureFolder(root, "Audio");
+                ensureFolder(root, "Backup");
+                ensureFolder(root, "StudentPhotos");
+                ensureFolder(root, "Reports");
+                ensureFolder(root, "Database");
+                out.put("configured", true);
+                out.put("rootUri", root.toString());
+                out.put("audioUri", audio.toString());
+                out.put("foldersCreated", true);
+            } else {
+                out.put("configured", false); out.put("rootUri", ""); out.put("audioUri", "");
+            }
+        } catch (Exception e) {
+            out.put("configured", false); out.put("rootUri", ""); out.put("audioUri", "");
+            out.put("error", e.getMessage() == null ? "Storage folder unavailable" : e.getMessage());
+        }
         call.resolve(out);
     }
 
