@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - integration-mainline
+      - native-offline-integration
 
 permissions:
   contents: read
