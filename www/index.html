@@ -461,6 +461,13 @@ body.app-fullscreen #fullscreenExit { display:flex; }
   .dock { height:64px; }
 }
 
+
+/* Surah/Juz navigation controls */
+.page-nav-select { height:34px; min-width:70px; max-width:112px; padding:0 7px; border:1px solid var(--border-2); border-radius:8px; background:var(--surface-2); color:var(--text-1); font-size:11px; font-weight:700; direction:rtl; }
+@media (max-width:699px) { .tb-center { gap:3px; } .page-nav-select { min-width:56px; max-width:76px; padding:0 3px; font-size:10px; } }
+.r-student-photo { width:76px; height:76px; object-fit:cover; border-radius:10px; border:1px solid #c5a059; }
+.r-info { align-items:center; }
+
 </style>
 </head>
 <body>
@@ -2162,10 +2169,12 @@ const Lesson = {
     this.fillMushafs(document.getElementById("lesMushaf"));
     document.getElementById("lesCategory").value = State.defaultCategoryId || State.settings.categories[0].id;
     document.getElementById("lesMushaf").value = State.currentMushaf;
+    const active = State.currentLessonId ? State.lessons.find(l => l.id === State.currentLessonId) : null;
     const b = State.lastBoundary;
-    document.getElementById("lesFromSurah").value = b?.surah || "";
-    document.getElementById("lesFromAyah").value = b?.ayah || "";
-    document.getElementById("lesFromPage").value = b?.page || State.currentPage;
+    // Preserve the explicitly selected lesson start; last tapped ayah is the end boundary.
+    document.getElementById("lesFromSurah").value = active?.fromSurah || "";
+    document.getElementById("lesFromAyah").value = active?.fromAyah || "";
+    document.getElementById("lesFromPage").value = active?.fromPage || State.currentPage;
     document.getElementById("lesToSurah").value = b?.surah || "";
     document.getElementById("lesToAyah").value = b?.ayah || "";
     document.getElementById("lesToPage").value = b?.page || State.currentPage;
@@ -2335,6 +2344,55 @@ const Reader = {
   sync() {
     const el = document.getElementById("pageIndicator");
     if (el) el.textContent = String(State.currentPage);
+    this.syncNavSelectors();
+  },
+  _navIndex: null,
+  async buildNavIndex() {
+    if (this._navIndex) return this._navIndex;
+    const [words, lines] = await Promise.all([DB.all("words"), DB.all("page_lines")]);
+    const firstWord = new Map();
+    for (const w of words) {
+      const key = w.surah + ":" + w.ayah;
+      if (!firstWord.has(key) || w.id < firstWord.get(key)) firstWord.set(key, w.id);
+    }
+    const pageRanges = { madani:[], indopak:[] };
+    for (const line of lines) if (line.start && line.end) pageRanges[line.mushaf]?.push({page:line.page,start:line.start,end:line.end});
+    for (const mushaf of Object.keys(pageRanges)) pageRanges[mushaf].sort((a,b)=>a.page-b.page || a.start-b.start);
+    const findPage = (mushaf, wordId) => {
+      if (!wordId) return 1;
+      const hit = pageRanges[mushaf].find(x => wordId >= x.start && wordId <= x.end);
+      return hit?.page || 1;
+    };
+    this._navIndex = { firstWord, findPage };
+    return this._navIndex;
+  },
+  async goSurah(value) {
+    const n = Number(value);
+    if (!n) return;
+    const idx = await this.buildNavIndex();
+    await this.go(idx.findPage(State.currentMushaf, idx.firstWord.get(n + ":1")));
+  },
+  async goJuz(value) {
+    const n = Number(value);
+    if (!n) return;
+    const starts = [[1,1],[2,142],[2,253],[3,93],[4,24],[4,148],[5,82],[6,111],[7,88],[8,41],[9,93],[11,6],[12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,56],[29,46],[33,31],[36,28],[39,32],[41,47],[46,1],[51,31],[58,1],[67,1],[78,1]];
+    const [surah,ayah] = starts[n-1] || [1,1];
+    const idx = await this.buildNavIndex();
+    await this.go(idx.findPage(State.currentMushaf, idx.firstWord.get(surah + ":" + ayah)));
+  },
+  syncNavSelectors() {
+    const surah = document.getElementById("surahJump");
+    const juz = document.getElementById("juzJump");
+    if (surah && !surah.dataset.ready) {
+      surah.innerHTML = '<option value="">سورة</option>' + SURAH_NAMES.slice(1).map((name,i)=>'<option value="' + (i+1) + '">' + U.ar(i+1) + ' · ' + name + '</option>').join("");
+      surah.dataset.ready = "1";
+    }
+    if (juz && !juz.dataset.ready) {
+      juz.innerHTML = '<option value="">جزء</option>' + Array.from({length:30},(_,i)=>'<option value="' + (i+1) + '">' + U.ar(i+1) + '</option>').join("");
+      juz.dataset.ready = "1";
+    }
+    if (surah) surah.value = "";
+    if (juz) juz.value = "";
   },
   async renderWords(words, fontName, isIndo, isQcf, pageNum) {
     let html = "";
@@ -2589,6 +2647,7 @@ const Report = {
       (inst.department ? '<div class="r-dept">' + U.esc(inst.department) + '</div>' : "") +
       '<div class="r-title">' + U.esc(State.settings.report.title) + '</div></div>' +
       '<div class="r-info">' +
+      (student?.photoData ? '<img class="r-student-photo" src="' + student.photoData + '" alt="Student photo">' : "") +
       '<div><b>Roll No:</b> ' + (student ? U.esc(student.roll || "-") : "All") + '</div>' +
       '<div><b>Name:</b> ' + (student ? U.esc(student.name) : "All Students") + '</div>' +
       '<div><b>Class:</b> ' + (student ? U.esc(student.className || "-") : "-") + '</div>' +
