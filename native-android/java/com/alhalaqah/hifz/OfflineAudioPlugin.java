@@ -59,6 +59,18 @@ public class OfflineAudioPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void setFolder(PluginCall call) {
+        String raw = call.getString("uri", "");
+        if (raw == null || raw.isEmpty()) { call.reject("Audio folder URI is missing."); return; }
+        try {
+            Uri treeUri = Uri.parse(raw);
+            getContext().getContentResolver().takePersistableUriPermission(treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_TREE_URI, raw).apply();
+            JSObject out = new JSObject(); out.put("configured", true); call.resolve(out);
+        } catch (Exception e) { call.reject("Could not configure the HifzTrack Audio folder: " + e.getMessage(), e); }
+    }
+
+    @PluginMethod
     public void getStatus(PluginCall call) {
         String raw = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_TREE_URI, null);
         JSObject ret = new JSObject(); ret.put("configured", raw != null && !raw.isEmpty()); ret.put("uri", raw == null ? "" : raw); call.resolve(ret);
