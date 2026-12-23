@@ -513,9 +513,11 @@ body.app-fullscreen #fullscreenExit { display:flex; }
     </div>
   </div>
   <div class="tb-center">
-    <button class="page-nav-btn" onclick="Reader.prev()" title="Previous Quran page" aria-label="Previous Quran page">‹</button>
+    <button class="page-nav-btn" onclick="Reader.prev()" title="Previous Quran page" aria-label="Previous Quran page">›</button>
     <div class="page-indicator" id="pageIndicator" onclick="Reader.jump()">1</div>
-    <button class="page-nav-btn" onclick="Reader.next()" title="Next Quran page" aria-label="Next Quran page">›</button>
+    <select id="surahJump" class="page-nav-select" aria-label="Go to Surah" onchange="Reader.goSurah(this.value)"><option value="">سورة</option></select>
+    <select id="juzJump" class="page-nav-select" aria-label="Go to Juz" onchange="Reader.goJuz(this.value)"><option value="">جزء</option></select>
+    <button class="page-nav-btn" onclick="Reader.next()" title="Next Quran page" aria-label="Next Quran page">‹</button>
   </div>
   <div class="tb-right">
     <label class="lesson-date-wrap" title="Lesson date">
@@ -2628,8 +2630,10 @@ const Report = {
         if (!ent.length) return "<td>—</td>";
         return "<td>" + ent.map(l =>
           '<div class="entry">' +
-          '<div class="entry-surah">' + U.esc(l.toSurah || l.fromSurah || "-") + (l.toAyah || l.fromAyah ? " · " + (l.toAyah || l.fromAyah) : "") + '</div>' +
-          '<span class="entry-page">Page ' + (l.toPage || l.fromPage || "-") + '</span></div>'
+          '<div class="entry-surah"><small>From</small> ' + U.esc(l.fromSurah || "-") + (l.fromAyah ? " · " + l.fromAyah : "") + '</div>' +
+          '<span class="entry-page">Page ' + (l.fromPage || "-") + '</span>' +
+          '<div class="entry-surah" style="margin-top:4px;"><small>To</small> ' + U.esc(l.toSurah || "-") + (l.toAyah ? " · " + l.toAyah : "") + '</div>' +
+          '<span class="entry-page">Page ' + (l.toPage || "-") + '</span></div>'
         ).join("") + "</td>";
       }).join("");
       return "<tr><td>" + U.date(date) + "</td>" + cells + "</tr>";
@@ -2994,8 +2998,8 @@ const App = {
     document.addEventListener("keydown", e => {
       const tag = e.target.tagName;
       if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
-      if (e.key === "ArrowLeft") Reader.prev();
-      if (e.key === "ArrowRight") Reader.next();
+      if (e.key === "ArrowRight") Reader.prev();
+      if (e.key === "ArrowLeft") Reader.next();
       if (e.key === "Escape") Menus.closeAll();
     });
   },
