@@ -6,8 +6,9 @@ This branch is based on `native-offline-integration` and carries forward its ful
 - React + TypeScript + Vite provide the new app entry point and build pipeline.
 - The complete existing Hifz Track UI markup, CSS, and JavaScript runtime are preserved intact for feature parity.
 - The legacy runtime is loaded as a classic script so inline actions and existing global integrations continue to work during migration.
-- Existing Mushaf assets, 604 QCF V1 fonts, Quran data, offline audio, persistent storage, lesson, report and marking workflows remain in this branch.
-- This is the first full-source migration baseline, not a claim that every legacy function has already been rewritten into independent React components.
+- The build copies all existing Quran data, QCF V1 fonts, Mushaf assets, audio/database assets, manifests and offline resources into the Capacitor `dist` bundle.
+- Existing native Android plugin setup remains in the Android build workflow.
+- Screen-by-screen React conversion is incremental; this baseline prioritizes preserving every existing feature over a risky all-at-once rewrite.
 
 ## Commands
 ```bash
