@@ -149,11 +149,12 @@ public class PersistentDataPlugin extends Plugin {
     private Uri findChild(Uri parent, String name) {
         try {
             Uri parentDocument = asDocumentUri(parent);
-            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(parentDocument, DocumentsContract.getDocumentId(parentDocument));
+            Uri tree = asTreeUri(parent);
+            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getDocumentId(parentDocument));
             String[] projection = { DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME };
             try (Cursor cursor = getContext().getContentResolver().query(children, projection, null, null, null)) {
                 if (cursor != null) while (cursor.moveToNext()) {
-                    if (name.equals(cursor.getString(1))) return DocumentsContract.buildDocumentUriUsingTree(parentDocument, cursor.getString(0));
+                    if (name.equals(cursor.getString(1))) return DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(0));
                 }
             }
         } catch (Exception ignored) {}
@@ -162,13 +163,15 @@ public class PersistentDataPlugin extends Plugin {
 
     private void prunePhotos(Uri folder, java.util.Set<String> keep) {
         try {
-            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(folder, DocumentsContract.getDocumentId(folder));
+            Uri parentDocument = asDocumentUri(folder);
+            Uri tree = asTreeUri(folder);
+            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getDocumentId(parentDocument));
             String[] projection = { DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME };
             try (Cursor cursor = getContext().getContentResolver().query(children, projection, null, null, null)) {
                 if (cursor != null) while (cursor.moveToNext()) {
                     String name = cursor.getString(1);
                     if (name != null && !keep.contains(name)) {
-                        Uri stale = DocumentsContract.buildDocumentUriUsingTree(folder, cursor.getString(0));
+                        Uri stale = DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(0));
                         DocumentsContract.deleteDocument(getContext().getContentResolver(), stale);
                     }
                 }
