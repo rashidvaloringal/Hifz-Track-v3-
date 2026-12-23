@@ -39,9 +39,21 @@ public class PersistentDataPlugin extends Plugin {
         int flags = result.getData().getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         try {
             getContext().getContentResolver().takePersistableUriPermission(selected, flags);
-            Uri root = "HifzTrack".equalsIgnoreCase(displayName(selected)) ? selected : asTreeUri(ensureFolder(selected, "HifzTrack"));
+            boolean alreadyHifzTrack = "HifzTrack".equalsIgnoreCase(displayName(selected));
+            Uri legacyBackup = alreadyHifzTrack ? null : findChild(selected, "HifzTrack-latest.json");
+            Uri root = alreadyHifzTrack ? selected : asTreeUri(ensureFolder(selected, "HifzTrack"));
             Uri audio = ensureFolder(root, "Audio");
-            ensureFolder(root, "Backup");
+            Uri backup = ensureFolder(root, "Backup");
+            if (legacyBackup != null && findChild(backup, "HifzTrack-latest.json") == null) {
+                try (InputStream in = getContext().getContentResolver().openInputStream(legacyBackup);
+                     ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+                    if (in != null) {
+                        byte[] buffer = new byte[8192]; int n;
+                        while ((n = in.read(buffer)) != -1) bytes.write(buffer, 0, n);
+                        writeChild(backup, "HifzTrack-latest.json", "application/json", bytes.toByteArray());
+                    }
+                }
+            }
             ensureFolder(root, "StudentPhotos");
             ensureFolder(root, "Reports");
             ensureFolder(root, "Database");
