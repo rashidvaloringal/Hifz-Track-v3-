@@ -23,21 +23,21 @@ jobs:
 
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configure Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 20
 
       - name: Configure Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
 
       - name: Install Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
           cmdline-tools-version: 'latest'
@@ -803,7 +803,7 @@ jobs:
           PY
 
       - name: Configure cached Gradle dependencies and reliable Maven mirrors
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Configure Maven Central mirrors for every Android dependency scope
         shell: bash
@@ -939,7 +939,7 @@ jobs:
           du -h output/Hifz-Track-v3-Lite-v3.1.0.apk
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Hifz-Track-v3-Lite-v3.1.0-APK
           path: output/Hifz-Track-v3-Lite-v3.1.0.apk
