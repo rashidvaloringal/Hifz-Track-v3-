@@ -2939,6 +2939,11 @@ const App = {
       const ps = await DB.get("page_states", s.id + "_" + State.currentMushaf);
       State.currentPage = ps?.page || 1;
       State.defaultCategoryId = s.defaultCategoryId || State.settings.categories[0]?.id;
+      // Resume an unfinished lesson after app restart so its original start is not lost.
+      const activeLesson = State.lessons
+        .filter(l => l.studentId === s.id && !l.endedAt)
+        .sort((x,y) => (y.startedAt || y.createdAt || "").localeCompare(x.startedAt || x.createdAt || ""))[0];
+      State.currentLessonId = activeLesson?.id || null;
     }
 
     // Initialize the lesson date picker once during app startup (not in Institution settings).
