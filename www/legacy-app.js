@@ -160,7 +160,7 @@ const Ingest = {
       status.textContent = "Ingesting word registry…"; bar.style.width = "55%";
       await this.words(p => { bar.style.width = (55 + p*0.4) + "%"; status.textContent = "Writing words: " + Math.round(p) + "%"; });
       status.textContent = "Preparing fonts…";
-      await this.font("indopak", "https://static.qurancdn.com/fonts/quran/indopak/woff2/indopak.woff2");
+      // Indo-Pak font is bundled locally; do not require a network fetch during first launch.
       await DB.put("meta", { key:"csv_ready", val:true });
       bar.style.width = "100%";
       status.textContent = "Quran data ready. Preparing page fonts…";
@@ -1929,9 +1929,9 @@ const PersistentData = {
     try {
       const status = await p.getStatus();
       if (status?.configured) return;
-      localStorage.setItem("hifz_storage_setup_attempted", "1");
       U.toast("സ്ഥിരമായ HifzTrack ഫോൾഡർ സജ്ജീകരിക്കാൻ ഒരു സ്ഥലം തിരഞ്ഞെടുക്കുക.");
-      await this.chooseFolder();
+      const selected = await this.chooseFolder();
+      if (selected) localStorage.setItem("hifz_storage_setup_attempted", "1");
     } catch (e) { console.warn("Storage setup check failed", e); }
   },
   async chooseFolder() {
@@ -1953,8 +1953,10 @@ const PersistentData = {
           if (el) el.textContent = "HifzTrack folders ready. Automatic backups are enabled.";
         }
         await AudioPlayer.refreshOfflineStatus();
+        return true;
       }
-    } catch (e) { U.toast("Folder selection failed: " + (e.message || e)); }
+      return false;
+    } catch (e) { U.toast("Folder selection failed: " + (e.message || e)); return false; }
   },
   async payload() {
     return {
