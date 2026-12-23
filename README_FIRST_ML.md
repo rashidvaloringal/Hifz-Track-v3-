@@ -1,33 +1,35 @@
-# Hifz-Track-v3 — ആദ്യം വായിക്കുക
+# Hifz Track V3 — Native Offline Android branch
 
-ഇത് പുതിയ `Hifz-Track-v3` GitHub repository-ക്കുള്ള source/build package ആണ്.
-പഴയ repository മാറ്റേണ്ടതില്ല. ZIP Extract ചെയ്ത് ഉള്ളിലെ ഫയലുകളും ഫോൾഡറുകളും
-repository root-ലേക്ക് upload ചെയ്യുക.
+ഈ branch: `native-offline-integration`
 
-## ഫോണ്ടുകൾ ചേർക്കുക
-604 QCF Hafs V1 WOFF2 ഫയലുകളുള്ള ZIP-നെ repository root-ൽ കൃത്യമായി
-`qcf-v1-fonts.zip` എന്ന പേരിൽ upload ചെയ്യുക. GitHub Actions build സമയത്ത് അത്
-`www/fonts/qcf-v1/p1.woff2` … `p604.woff2` ആയി വേർതിരിച്ച് പരിശോധിക്കും.
-604 ഫയലുകളും ഇല്ലെങ്കിൽ build പരാജയപ്പെടും.
+നിലവിലുള്ള `integration-mainline` UI/UX അടിസ്ഥാനമാക്കി Native Android സൗകര്യങ്ങൾ ചേർക്കുന്ന സുരക്ഷിത development branch ആണ് ഇത്. `main` അല്ലെങ്കിൽ `integration-mainline` മാറ്റേണ്ടതില്ല.
 
-## Mishary Alafasy
-ഡാറ്റാബേസ്: `www/data/mishari_alafasy_sura.db` (യഥാർത്ഥ പേര് നിലനിർത്തി).
-MP3 ഫയലുകൾ ഈ repository-യിൽ ഇല്ല. നിർദ്ദേശിച്ച ഫോണിലെ ഫോൾഡർ:
-`Hifz-Track-v3/Audio/Mishary-Alafasy/`.
+## ഇതിനകം ഉൾപ്പെടുത്തിയവ
+- QCF V1 പേജ് ഫോണ്ടുകൾ: `www/fonts/qcf-v1/p1.woff2` മുതൽ `p604.woff2` വരെ 604/604.
+- Capacitor Android project build configuration.
+- Native immersive fullscreen support.
+- Persistent backup / restore folder support.
+- Native PDF report saving.
+- Native offline audio folder picker and MP3 playback.
+- GitHub Actions workflow-ൽ ഈ branch-ന്റെ APK build trigger.
 
-## Startup
-ആദ്യമായി Quran CSV data തയ്യാറാക്കുമ്പോൾ മാത്രം setup screen കാണും.
-പിന്നീട് app നേരിട്ട് തുറക്കും; ശേഷിക്കുന്ന fonts online ലഭ്യമെങ്കിൽ background-ൽ തയ്യാറാകും.
-നഷ്ടപ്പെട്ട fonts അടുത്ത online launch-ൽ വീണ്ടും ശ്രമിക്കും.
+## Offline audio ഒരുക്കൽ
+Android app-ൽ Settings → Audio → Offline Audio Folder വഴി MP3 ഉള്ള ഫോൾഡർ തിരഞ്ഞെടുക്കുക.
+
+പിന്തുണയ്ക്കുന്ന ഫയൽ പേരുകൾ:
+- ഓരോ ആയത്തിനും: `001001.mp3`, `001002.mp3` …
+- ഓരോ സൂറത്തിനും: `001.mp3` … `114.mp3` (timing database ഉപയോഗിച്ച് ആയത്ത് seek ചെയ്യും)
+
+MP3 ഫയലുകൾ തിരഞ്ഞെടുക്കുന്ന ഫോൾഡറിന്റെ നേരിട്ടുള്ള ഉള്ളടക്കത്തിൽ വേണം; subfolder-കളിൽ വെച്ചാൽ ഇപ്പോഴത്തെ plugin കണ്ടെത്തില്ല. MP3 ഫയലുകൾ ZIP/APK-യിൽ ഉൾപ്പെടുത്തിയിട്ടില്ല.
 
 ## Build
-GitHub → Actions → Build Hifz Track V3 Android APK → Run workflow.
-വിജയിച്ചാൽ workflow artifact-ൽ debug APK ലഭിക്കും.
+GitHub → Actions → **Build Hifz Track V3 Lite APK**. ഈ branch-ൽ commit വന്നാൽ workflow സ്വയം പ്രവർത്തിക്കും. Build വിജയിച്ചാൽ Actions run-ലെ Artifacts ഭാഗത്ത് APK ലഭിക്കും.
 
-## നിലവിലെ പരിധികൾ
-- ഇത് source package ആണ്; compiled APK അല്ല.
-- 604 font binaries വേറിട്ട് `qcf-v1-fonts.zip` ആയി upload ചെയ്യണം.
-- Mishary MP3 shared-storage folder സ്വയം സൃഷ്ടിക്കൽ, Android 7-ൽ permission നിലനിർത്തൽ,
-  MP3 scan/playback എന്നിവയ്ക്കുള്ള native SAF integration ഇനിയും പൂർത്തിയാക്കിയിട്ടില്ല.
-- പഴയ app-ലെ features source-ൽ നിലനിൽക്കുന്നു; എല്ലാം offline പ്രവർത്തിക്കുന്നു എന്ന് device test ചെയ്തിട്ടില്ല.
-- Android 7.0 (API 24) physical device test നിർബന്ധമാണ്.
+## ഇപ്പോഴും device test ആവശ്യമാണ്
+- Android ഉപകരണത്തിൽ audio folder permission, playback, background/foreground പെരുമാറ്റം.
+- PDF save, backup/restore, fullscreen എന്നിവ യഥാർത്ഥ ഉപകരണത്തിൽ.
+- airplane mode-ൽ Quran വായനയും app relaunch-ഉം.
+- Google Fonts ലഭ്യമല്ലാത്തപ്പോൾ system font fallback ഉപയോഗിക്കും. QCF Quran page fonts എന്നാൽ APK-യിൽ bundle ചെയ്തവയാണ്.
+- MP3 ഫയലുകൾ ഉപയോക്താവ് സ്വന്തം ഫോൾഡറിൽ നൽകണം; അതിനാൽ audio പൂർണമായി offline ആകാൻ അവ ആവശ്യമാണ്.
+
+ഈ branch-ൽ build വിജയിച്ചാലും അത് എല്ലാ ഉപകരണങ്ങളിലും പരിശോധിച്ചുവെന്നതിന് തുല്യമല്ല.
