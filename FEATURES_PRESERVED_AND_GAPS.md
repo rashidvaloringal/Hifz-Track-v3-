@@ -1,31 +1,31 @@
-# Hifz Track V3 — Feature preservation audit
+# Hifz Track V3 — Feature and native integration audit
 
-This V3 build source retains the original `www/index.html` application rather than replacing it with a reduced demo. The existing application controls found in the source include:
+## Existing app retained
+The new branch starts from `integration-mainline` and retains its existing `www/index.html`, Quran reader, student management, lesson tracking, marking/drawing tools, reports, settings, IndexedDB data and PWA behavior. The UI was extended only in Audio Settings to expose the native offline audio folder picker.
 
-- Quran reader page navigation: previous/next, first page, jump to page.
-- Madani / IndoPak Mushaf switching.
-- Student selection, add/edit/remove student, student management and class/batch fields.
-- Lesson start/end, lesson category management, lesson history.
-- Marking tools: underline, highlight, Ghalat/error, Tajweed, select/play, undo, clear page marks.
-- Pencil free drawing and pencil eraser, clear page pencil marks.
-- Ayah actions: play ayah, start lesson here, end lesson here.
-- Progress reports, student/date range filters, report settings, print/save as PDF.
-- Institution settings and category settings.
-- Audio settings and reciter selection.
-- Batch download/sync, backup/export, restore/import, cache clearing.
-- PWA install/update/about controls.
+## Native Android additions
+- Immersive fullscreen plugin.
+- Persistent backup / restore and student photo storage through Android SAF.
+- Native PDF report generation and Android document picker save.
+- Offline audio plugin with SAF folder selection and MediaPlayer playback.
+- Existing Capacitor app identity: `com.alhalaqah.hifz`.
+- Android minimum SDK configured by workflow to API 24.
+- QCF V1 page fonts: 604/604 bundled and verified by workflow.
 
-## V3 changes included
-- Local-first lookup for QCF V1 fonts at `www/fonts/qcf-v1/p1.woff2` through `p604.woff2`.
-- Workflow checks that all 604 font files exist before building.
-- Capacitor 6 / Java 17 build target with Android `minSdkVersion 24` (Android 7.0).
-- SDK package installation avoids the deprecated standalone `tools` package that caused the earlier workflow failure.
+## Offline details
+- QCF page fonts load from local `www/fonts/qcf-v1`; the Quran font CDN fallback was removed.
+- Audio MP3s are not bundled. User must select a folder containing files named `001001.mp3` or `001.mp3` etc. The current plugin scans direct children only.
+- If a local audio file is missing, the existing online EveryAyah fallback may be attempted.
+- Google Fonts CSS remains external for preferred UI fonts; system fallback is available offline.
+- `www/mishari_alafasy_sura.db` is used by the native audio plugin for per-ayah seeking in surah MP3 files.
+- `www/data/quran_offline.db` is not required by the current app and is not checked by the workflow; Quran data continues to use its existing CSV/IndexedDB flow.
 
-## Not yet implemented / must not be assumed complete
-- Mishary Alafasy complete audio download manager and persistent shared-storage folder.
-- Native Android folder picker / permission persistence for external shared storage.
-- Guarantee that app data and every feature works fully offline. Each feature still needs offline testing and any remote calls must be migrated.
-- Compatibility verification on the MODIO M19 physical tablet. Build success alone is not device verification.
-- The `DigitalKhattQuranic.otf` asset mentioned by the source, which was not present in the inspected repository files.
+## Must be verified on a physical device
+- Android SAF permission persistence and SD card provider compatibility.
+- Offline audio file discovery and playback after app restart.
+- Native PDF save and persistent backup/restore.
+- Fullscreen enter/exit.
+- Airplane-mode startup and Quran reading.
+- Compatibility with the target tablet and Android version.
 
-Do not remove or rewrite original UI modules during later offline work. Extend them, then test every item above.
+A successful GitHub Actions APK build is not a substitute for physical-device testing.
