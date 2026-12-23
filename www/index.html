@@ -479,7 +479,7 @@ body.app-fullscreen #fullscreenExit { display:flex; }
 .reader-zoom-btn { width:34px; height:34px; border-radius:8px; border:1px solid var(--border-2); background:var(--surface-2); color:var(--text-1); font-size:19px; font-weight:700; }
 .reader-zoom-btn.zoom-reset { width:48px; font-size:10px; color:var(--gold-400); }
 body.app-fullscreen .reader-nav { display:none !important; }
-.stage { overflow:auto; overscroll-behavior:contain; touch-action:pan-y pinch-zoom; }
+.stage { overflow:auto; overscroll-behavior:contain; touch-action:pan-y; }
 .book-spread { transform:scale(var(--reader-zoom,1)); transform-origin:center center; }
 @media (max-width:699px) {
   .reader-nav { height:46px; flex-basis:46px; padding:4px 7px; }
@@ -3049,15 +3049,16 @@ const App = {
     });
     // Touch gestures: horizontal swipe changes page; two-finger pinch zooms the Mushaf.
     const readerStage = document.getElementById("stage");
-    let touchStartX = 0, touchStartY = 0, touchStartDistance = 0, touchMoved = false;
+    let touchStartX = 0, touchStartY = 0, touchStartDistance = 0, gesturePinched = false;
     const touchDistance = (a,b) => Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY);
     readerStage.addEventListener("touchstart", e => {
       if (Pencil.active) return;
-      touchMoved = false;
-      if (e.touches.length === 1) {
+      if (e.touches.length === 1 && !gesturePinched) {
         touchStartX = e.touches[0].clientX;
         touchStartY = e.touches[0].clientY;
       } else if (e.touches.length === 2) {
+        gesturePinched = true;
+        touchStartX = 0;
         touchStartDistance = touchDistance(e.touches[0], e.touches[1]);
       }
     }, {passive:true});
@@ -3074,6 +3075,10 @@ const App = {
       e.preventDefault();
     }, {passive:false});
     readerStage.addEventListener("touchend", e => {
+      if (gesturePinched) {
+        if (e.touches.length === 0) { gesturePinched = false; touchStartDistance = 0; }
+        return;
+      }
       if (Pencil.active || e.changedTouches.length !== 1 || !touchStartX) return;
       const dx = e.changedTouches[0].clientX - touchStartX;
       const dy = e.changedTouches[0].clientY - touchStartY;
