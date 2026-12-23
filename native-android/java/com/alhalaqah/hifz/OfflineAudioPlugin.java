@@ -11,6 +11,8 @@ import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.DocumentsContract;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -29,6 +31,8 @@ public class OfflineAudioPlugin extends Plugin {
     private static final String KEY_TREE_URI = "audio_tree_uri";
     private MediaPlayer player;
     private SQLiteDatabase timingDb;
+    private final Handler playbackHandler = new Handler(Looper.getMainLooper());
+    private Runnable ayahStopRunnable;
 
     @PluginMethod
     public void chooseFolder(PluginCall call) {
@@ -97,8 +101,20 @@ public class OfflineAudioPlugin extends Plugin {
         try {
             Uri hit = findChildFile(treeUri, ayahFile);
             int seekMs = 0;
-            if (hit == null) { hit = findChildFile(treeUri, surahFile); if (hit != null) seekMs = getAyahTimeMs(surah, ayah); }
+            int endMs = -1;
+            boolean isSurahFile = false;
+            if (hit == null) {
+                hit = findChildFile(treeUri, surahFile);
+                if (hit != null) {
+                    isSurahFile = true;
+                    seekMs = getAyahTimeMs(surah, ayah);
+                    endMs = getNextAyahTimeMs(surah, ayah);
+                }
+            }
             if (hit == null) { JSObject ret = new JSObject(); ret.put("played", false); ret.put("reason", "not_found"); call.resolve(ret); return; }
+            if (isSurahFile && seekMs < 0) {
+                JSObject ret = new JSObject(); ret.put("played", false); ret.put("reason", "timing_not_found"); call.resolve(ret); return;
+            }
             stopPlayer();
             ContentResolver cr = getContext().getContentResolver();
             ParcelFileDescriptor pfd = cr.openFileDescriptor(hit, "r");
@@ -107,9 +123,20 @@ public class OfflineAudioPlugin extends Plugin {
             player.setAudioAttributes(new AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).setUsage(AudioAttributes.USAGE_MEDIA).build());
             player.setDataSource(pfd.getFileDescriptor());
             final int startMs = Math.max(0, seekMs);
-            player.setOnPreparedListener(mp -> { if (startMs > 0) mp.seekTo(startMs); mp.start(); });
-            player.setOnCompletionListener(mp -> stopPlayer());
-            player.setOnErrorListener((mp, what, extra) -> { stopPlayer(); return true; });
+            final int ayahEndMs = endMs;
+            final boolean useAyahBoundary = isSurahFile;
+            final MediaPlayer preparedPlayer = player;
+            player.setOnPreparedListener(mp -> {
+                if (player != preparedPlayer) return;
+                if (startMs > 0) mp.seekTo(startMs);
+                mp.start();
+                if (useAyahBoundary) {
+                    final int stopAtMs = ayahEndMs > startMs ? ayahEndMs : mp.getDuration();
+                    if (stopAtMs > startMs) scheduleAyahStop(preparedPlayer, stopAtMs);
+                }
+            });
+            player.setOnCompletionListener(mp -> { if (player == preparedPlayer) stopPlayer(); });
+            player.setOnErrorListener((mp, what, extra) -> { if (player == preparedPlayer) stopPlayer(); return true; });
             player.prepareAsync();
             pfd.close();
             JSObject ret = new JSObject(); ret.put("played", true); ret.put("file", hit.toString()); ret.put("seekMs", startMs); call.resolve(ret);
@@ -151,10 +178,44 @@ public class OfflineAudioPlugin extends Plugin {
                 if (c.moveToFirst()) return c.getInt(0);
             }
         } catch (Exception ignored) {}
-        return 0;
+        return -1;
+    }
+
+    private int getNextAyahTimeMs(int surah, int ayah) {
+        try {
+            if (timingDb == null || !timingDb.isOpen()) getAyahTimeMs(surah, ayah);
+            if (timingDb == null || !timingDb.isOpen()) return -1;
+            try (Cursor c = timingDb.rawQuery(
+                    "SELECT time FROM timings WHERE sura=? AND ayah>? ORDER BY ayah ASC LIMIT 1",
+                    new String[]{String.valueOf(surah), String.valueOf(ayah)})) {
+                if (c.moveToFirst()) return c.getInt(0);
+            }
+        } catch (Exception ignored) {}
+        return -1;
+    }
+
+    private void scheduleAyahStop(MediaPlayer target, int stopAtMs) {
+        if (ayahStopRunnable != null) playbackHandler.removeCallbacks(ayahStopRunnable);
+        ayahStopRunnable = new Runnable() {
+            @Override public void run() {
+                if (player != target) return;
+                try {
+                    if (!target.isPlaying()) return;
+                    if (target.getCurrentPosition() >= stopAtMs) stopPlayer();
+                    else playbackHandler.postDelayed(this, 35);
+                } catch (Exception ignored) {
+                    if (player == target) stopPlayer();
+                }
+            }
+        };
+        playbackHandler.postDelayed(ayahStopRunnable, 35);
     }
 
     private void stopPlayer() {
+        if (ayahStopRunnable != null) {
+            playbackHandler.removeCallbacks(ayahStopRunnable);
+            ayahStopRunnable = null;
+        }
         if (player != null) {
             try { if (player.isPlaying()) player.stop(); } catch (Exception ignored) {}
             try { player.release(); } catch (Exception ignored) {}
