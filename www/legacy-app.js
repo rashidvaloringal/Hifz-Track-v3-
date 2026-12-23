@@ -1925,7 +1925,7 @@ const PersistentData = {
   },
   async setupIfNeeded() {
     const p = this.plugin();
-    if (!p || localStorage.getItem("hifz_storage_setup_attempted") === "1") return;
+    if (!p) return;
     try {
       const status = await p.getStatus();
       if (status?.configured) return;
