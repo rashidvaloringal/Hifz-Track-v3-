@@ -2,34 +2,35 @@
 
 ഈ branch: `native-offline-integration`
 
-നിലവിലുള്ള `integration-mainline` UI/UX അടിസ്ഥാനമാക്കി Native Android സൗകര്യങ്ങൾ ചേർക്കുന്ന സുരക്ഷിത development branch ആണ് ഇത്. `main` അല്ലെങ്കിൽ `integration-mainline` മാറ്റേണ്ടതില്ല.
+നിലവിലുള്ള `integration-mainline` UI/UX അടിസ്ഥാനമാക്കി Native Android സൗകര്യങ്ങൾ ചേർക്കുന്ന development branch ആണ് ഇത്. `main`, `integration-mainline` മാറ്റേണ്ടതില്ല.
 
-## ഇതിനകം ഉൾപ്പെടുത്തിയവ
-- QCF V1 പേജ് ഫോണ്ടുകൾ: `www/fonts/qcf-v1/p1.woff2` മുതൽ `p604.woff2` വരെ 604/604.
-- Capacitor Android project build configuration.
-- Native immersive fullscreen support.
-- Persistent backup / restore folder support.
-- Native PDF report saving.
-- Native offline audio folder picker and MP3 playback.
-- GitHub Actions workflow-ൽ ഈ branch-ന്റെ APK build trigger.
+## ആദ്യമായി ആപ്പ് തുറക്കുമ്പോൾ
+Android ഒരു parent folder തിരഞ്ഞെടുക്കാൻ ചോദിക്കും (ഉദാ. Internal Storage → Documents). അതിന് ശേഷം app സ്വയം ഈ ഫോൾഡർ ഘടന സൃഷ്ടിക്കും:
 
-## Offline audio ഒരുക്കൽ
-Android app-ൽ Settings → Audio → Offline Audio Folder വഴി MP3 ഉള്ള ഫോൾഡർ തിരഞ്ഞെടുക്കുക.
+```
+HifzTrack/
+├── Audio/
+├── Backup/
+├── StudentPhotos/
+├── Reports/
+└── Database/
+```
 
-പിന്തുണയ്ക്കുന്ന ഫയൽ പേരുകൾ:
+MP3 ഫയലുകൾ `HifzTrack/Audio`-ലേക്ക് നേരിട്ട് പകർത്തുക. വേറെ audio folder തിരഞ്ഞെടുക്കേണ്ടതില്ല.
+
+## ഡാറ്റ നഷ്ടപ്പെടാതിരിക്കാൻ
+വിദ്യാർത്ഥികൾ, assignments, page positions, lessons, marks, drawings, settings എന്നിവ `HifzTrack/Backup/HifzTrack-latest.json` ആയി സ്വയം ബാക്കപ്പ് ചെയ്യും. ഫോട്ടോകൾ `HifzTrack/StudentPhotos`-ൽ സൂക്ഷിക്കും.
+
+App uninstall ചെയ്താലും ഈ public storage folder സാധാരണയായി നിലനിൽക്കും. എന്നാൽ Android സുരക്ഷാ കാരണങ്ങളാൽ reinstall കഴിഞ്ഞ് അതേ `HifzTrack` ഫോൾഡർ വീണ്ടും തിരഞ്ഞെടുക്കണം; permission കിട്ടിയാൽ app backup സ്വയം restore ചെയ്യും. ആദ്യ folder picker റദ്ദാക്കിയാൽ പിന്നീട് Settings → Data വഴി സജ്ജീകരിക്കാം.
+
+## Offline audio file names
 - ഓരോ ആയത്തിനും: `001001.mp3`, `001002.mp3` …
-- ഓരോ സൂറത്തിനും: `001.mp3` … `114.mp3` (timing database ഉപയോഗിച്ച് ആയത്ത് seek ചെയ്യും)
+- ഓരോ സൂറത്തിനും: `001.mp3` … `114.mp3`
 
-MP3 ഫയലുകൾ തിരഞ്ഞെടുക്കുന്ന ഫോൾഡറിന്റെ നേരിട്ടുള്ള ഉള്ളടക്കത്തിൽ വേണം; subfolder-കളിൽ വെച്ചാൽ ഇപ്പോഴത്തെ plugin കണ്ടെത്തില്ല. MP3 ഫയലുകൾ ZIP/APK-യിൽ ഉൾപ്പെടുത്തിയിട്ടില്ല.
+MP3 ഫയലുകൾ APK-യിൽ ഉൾപ്പെടുത്തിയിട്ടില്ല; നിങ്ങൾ Audio ഫോൾഡറിലേക്ക് പകർത്തണം.
 
-## Build
-GitHub → Actions → **Build Hifz Track V3 Lite APK**. ഈ branch-ൽ commit വന്നാൽ workflow സ്വയം പ്രവർത്തിക്കും. Build വിജയിച്ചാൽ Actions run-ലെ Artifacts ഭാഗത്ത് APK ലഭിക്കും.
+## Fullscreen
+Fullscreen-ലും Select (Play / Lesson), marking tools, page navigation controls എന്നിവ ലഭ്യമാകും.
 
-## ഇപ്പോഴും device test ആവശ്യമാണ്
-- Android ഉപകരണത്തിൽ audio folder permission, playback, background/foreground പെരുമാറ്റം.
-- PDF save, backup/restore, fullscreen എന്നിവ യഥാർത്ഥ ഉപകരണത്തിൽ.
-- airplane mode-ൽ Quran വായനയും app relaunch-ഉം.
-- Google Fonts ലഭ്യമല്ലാത്തപ്പോൾ system font fallback ഉപയോഗിക്കും. QCF Quran page fonts എന്നാൽ APK-യിൽ bundle ചെയ്തവയാണ്.
-- MP3 ഫയലുകൾ ഉപയോക്താവ് സ്വന്തം ഫോൾഡറിൽ നൽകണം; അതിനാൽ audio പൂർണമായി offline ആകാൻ അവ ആവശ്യമാണ്.
-
-ഈ branch-ൽ build വിജയിച്ചാലും അത് എല്ലാ ഉപകരണങ്ങളിലും പരിശോധിച്ചുവെന്നതിന് തുല്യമല്ല.
+## Build / test
+GitHub → Actions → **Build Hifz Track V3 Lite APK**. Build വിജയിച്ചതുകൊണ്ട് മാത്രം ഉപകരണത്തിൽ എല്ലാം ശരിയാണെന്ന് ഉറപ്പില്ല. യഥാർത്ഥ Android ഉപകരണത്തിൽ folder setup, backup/restore, uninstall/reinstall, audio, fullscreen, PDF, airplane mode എന്നിവ പരിശോധിക്കണം.
