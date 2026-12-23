@@ -60,6 +60,9 @@ jobs:
             test -s "$file" || { echo "Missing or empty: $file"; exit 1; }
           done
 
+      - name: Inspect Quran audio timing database
+        run: python3 scripts/inspect-audio-db.py
+
       - name: Verify the complete QCF font set
         shell: bash
         run: |
