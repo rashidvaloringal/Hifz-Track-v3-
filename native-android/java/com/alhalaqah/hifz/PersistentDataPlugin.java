@@ -40,7 +40,7 @@ public class PersistentDataPlugin extends Plugin {
         try {
             getContext().getContentResolver().takePersistableUriPermission(selected, flags);
             Uri root = "HifzTrack".equalsIgnoreCase(displayName(selected)) ? selected : asTreeUri(ensureFolder(selected, "HifzTrack"));
-            Uri audio = asTreeUri(ensureFolder(root, "Audio"));
+            Uri audio = ensureFolder(root, "Audio");
             ensureFolder(root, "Backup");
             ensureFolder(root, "StudentPhotos");
             ensureFolder(root, "Reports");
@@ -104,7 +104,7 @@ public class PersistentDataPlugin extends Plugin {
         JSObject out = new JSObject();
         out.put("configured", root != null);
         out.put("rootUri", root == null ? "" : root.toString());
-        try { out.put("audioUri", root == null ? "" : asTreeUri(ensureFolder(root, "Audio")).toString()); }
+        try { out.put("audioUri", root == null ? "" : ensureFolder(root, "Audio").toString()); }
         catch (Exception e) { out.put("audioUri", ""); }
         call.resolve(out);
     }
@@ -116,7 +116,7 @@ public class PersistentDataPlugin extends Plugin {
 
     private Uri asTreeUri(Uri uri) {
         Uri document = asDocumentUri(uri);
-        return DocumentsContract.buildTreeDocumentUri(document.getAuthority(), DocumentsContract.getDocumentId(document));
+        return DocumentsContract.buildTreeDocumentUri(document.getAuthority(), DocumentsContract.getTreeDocumentId(document));
     }
 
     private String displayName(Uri tree) {
@@ -131,9 +131,9 @@ public class PersistentDataPlugin extends Plugin {
 
     private Uri asDocumentUri(Uri uri) {
         if (uri == null) throw new IllegalArgumentException("Storage folder URI is missing.");
-        String documentId = DocumentsContract.isTreeUri(uri)
-            ? DocumentsContract.getTreeDocumentId(uri)
-            : DocumentsContract.getDocumentId(uri);
+        String documentId = DocumentsContract.isDocumentUri(getContext(), uri)
+            ? DocumentsContract.getDocumentId(uri)
+            : DocumentsContract.getTreeDocumentId(uri);
         return DocumentsContract.buildDocumentUriUsingTree(uri, documentId);
     }
 
