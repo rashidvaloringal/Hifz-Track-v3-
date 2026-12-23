@@ -2203,6 +2203,59 @@ const Pencil = {
 /* ===== Lesson ===== */
 const Lesson = {
   async load() { State.lessons = await DB.all("lessons"); },
+  active() {
+    const studentId = State.currentStudentId;
+    if (!studentId) return null;
+    const current = State.currentLessonId
+      ? State.lessons.find(l => l.id === State.currentLessonId && l.studentId === studentId && !l.endedAt)
+      : null;
+    if (current) return current;
+    return State.lessons
+      .filter(l => l.studentId === studentId && !l.endedAt)
+      .sort((a,b) => String(b.startedAt || b.createdAt || "").localeCompare(String(a.startedAt || a.createdAt || "")))[0] || null;
+  },
+  async startAt(boundary) {
+    const student = Students.current();
+    if (!student || !boundary?.surah || !boundary?.ayah || !boundary?.page) {
+      U.toast("Select a student and a valid lesson start location.");
+      return false;
+    }
+    const active = this.active();
+    const now = new Date().toISOString();
+    const categoryId = active?.categoryId || State.defaultCategoryId || State.settings.categories[0]?.id || "";
+    const category = State.settings.categories.find(c => c.id === categoryId);
+    const lesson = {
+      ...(active || {}),
+      id: active?.id || U.id("lesson"),
+      studentId: student.id,
+      mushafId: active?.mushafId || State.currentMushaf,
+      categoryId,
+      categoryName: active?.categoryName || category?.name || categoryId,
+      categoryLabel: active?.categoryLabel || category?.label || "",
+      lessonDate: active?.lessonDate || State.selectedLessonDate || U.today(),
+      startedDate: active?.startedDate || State.selectedLessonDate || U.today(),
+      fromSurah: boundary.surah,
+      fromAyah: Number(boundary.ayah) || null,
+      fromPage: Number(boundary.page) || null,
+      toSurah: active?.toSurah || "",
+      toAyah: active?.toAyah || null,
+      toPage: active?.toPage || null,
+      startedAt: active?.startedAt || now,
+      endedAt: null,
+      createdAt: active?.createdAt || now
+    };
+    await DB.put("lessons", lesson);
+    State.currentLessonId = lesson.id;
+    State.lastBoundary = null;
+    await this.load();
+    if (student.defaultCategoryId !== categoryId) {
+      student.defaultCategoryId = categoryId;
+      await DB.put("students", student);
+      State.defaultCategoryId = categoryId;
+      Menus.updateLessonPill();
+    }
+    return true;
+  },
   fillCategories(sel) {
     if (!sel) return;
     sel.innerHTML = State.settings.categories.map(c => '<option value="' + c.id + '">' + U.esc(c.name) + ' — ' + U.esc(c.label) + '</option>').join("");
@@ -2249,7 +2302,8 @@ const Lesson = {
     this.fillMushafs(document.getElementById("lesMushaf"));
     document.getElementById("lesCategory").value = State.defaultCategoryId || State.settings.categories[0].id;
     document.getElementById("lesMushaf").value = State.currentMushaf;
-    const active = State.currentLessonId ? State.lessons.find(l => l.id === State.currentLessonId) : null;
+    const active = this.active();
+    if (active) State.currentLessonId = active.id;
     const b = State.lastBoundary;
     // Preserve the explicitly selected lesson start; last tapped ayah is the end boundary.
     document.getElementById("lesFromSurah").value = active?.fromSurah || "";
@@ -2265,7 +2319,7 @@ const Lesson = {
     if (!s) return;
     const catId = document.getElementById("lesCategory").value;
     const cat = State.settings.categories.find(c => c.id === catId);
-    const active = State.currentLessonId ? State.lessons.find(l => l.id === State.currentLessonId) : null;
+    const active = this.active();
     const lesson = {
       id: State.currentLessonId || U.id("lesson"),
       studentId: s.id,
@@ -2276,12 +2330,12 @@ const Lesson = {
       lessonDate: active?.lessonDate || active?.startedDate || State.selectedLessonDate || U.today(),
       startedDate: active?.startedDate || active?.lessonDate || State.selectedLessonDate || U.today(),
       endedDate: State.selectedLessonDate || U.today(),
-      fromSurah: document.getElementById("lesFromSurah").value.trim(),
-      fromAyah: Number(document.getElementById("lesFromAyah").value) || null,
-      fromPage: Number(document.getElementById("lesFromPage").value) || null,
-      toSurah: document.getElementById("lesToSurah").value.trim(),
-      toAyah: Number(document.getElementById("lesToAyah").value) || null,
-      toPage: Number(document.getElementById("lesToPage").value) || null,
+      fromSurah: document.getElementById("lesFromSurah").value.trim() || active?.fromSurah || "",
+      fromAyah: Number(document.getElementById("lesFromAyah").value) || active?.fromAyah || null,
+      fromPage: Number(document.getElementById("lesFromPage").value) || active?.fromPage || null,
+      toSurah: document.getElementById("lesToSurah").value.trim() || State.lastBoundary?.surah || "",
+      toAyah: Number(document.getElementById("lesToAyah").value) || State.lastBoundary?.ayah || null,
+      toPage: Number(document.getElementById("lesToPage").value) || State.lastBoundary?.page || null,
       startedAt: active?.startedAt || null,
       endedAt: new Date().toISOString(),
       createdAt: active?.createdAt || new Date().toISOString()
@@ -2401,18 +2455,25 @@ const AyahAction = {
   },
   close() { document.getElementById("ayahMenu").classList.remove("open"); },
   play() { if (this.current) AudioPlayer.play(this.current.verseKey); this.close(); },
-  startFrom() {
+  async startFrom() {
     if (!this.current) return;
     const c = this.current;
-    State.lastBoundary = { surah:SURAH_NAMES[c.surah], ayah:c.ayah, page:c.page };
+    const boundary = { surah:SURAH_NAMES[c.surah], ayah:c.ayah, page:c.page };
+    const saved = await Lesson.startAt(boundary);
+    if (!saved) return;
     document.querySelectorAll(".ayah-mark").forEach(el => el.classList.remove("lesson-start"));
     c.el.classList.add("lesson-start");
-    U.toast("Start: " + SURAH_NAMES[c.surah] + " · " + c.ayah);
+    U.toast("Lesson start saved: " + boundary.surah + " · " + boundary.ayah);
     this.close();
   },
   endAt() {
     if (!this.current) return;
     const c = this.current;
+    if (!Lesson.active()) {
+      U.toast("ആദ്യം ‘Start lesson here’ തിരഞ്ഞെടുക്കുക.");
+      this.close();
+      return;
+    }
     State.lastBoundary = { surah:SURAH_NAMES[c.surah], ayah:c.ayah, page:c.page };
     document.querySelectorAll(".ayah-mark").forEach(el => el.classList.remove("lesson-end"));
     c.el.classList.add("lesson-end");
@@ -3090,6 +3151,8 @@ const App = {
     await AudioPlayer.refreshOfflineStatus();
     await Students.load();
     await Lesson.load();
+    const activeLesson = Lesson.active();
+    State.currentLessonId = activeLesson?.id || null;
     await Marks.load();
     await Pencil.loadAll();
 
