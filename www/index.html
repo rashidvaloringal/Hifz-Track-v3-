@@ -879,6 +879,10 @@ body.app-fullscreen .reader-page-btn { min-width:92px; }
           </div>
         </div>
         <button class="btn btn-primary btn-block" style="margin-top:12px;" onclick="Settings.saveAudio()">Save Audio Settings</button>
+        <div class="section-title" style="margin-top:20px;">Offline Audio Folder</div>
+        <p style="font-size:11px;color:var(--text-3);line-height:1.6;margin:0 0 9px;">Choose a folder containing MP3 files named 001001.mp3 (ayah files) or 001.mp3 (one file per surah). Keep the MP3 files directly inside the selected folder.</p>
+        <button class="btn btn-gold btn-block" onclick="AudioPlayer.chooseOfflineFolder()">📁 Select offline audio folder</button>
+        <div id="offlineAudioStatus" style="font-size:11px;color:var(--text-3);margin-top:8px;">Offline audio folder not checked yet.</div>
       </div>
       <div class="tab-pane" data-pane="data">
         <div class="section-title">Quran Data — Batch Sync</div>
@@ -1269,68 +1273,18 @@ const Ingest = {
     try { const r = await fetch(url); if (r.ok) { const buf = await r.arrayBuffer(); await DB.put("fonts", { name, data:buf }); } } catch (e) {}
   },
   async updateFontUI() {
-    const all = await DB.all("fonts");
-    const n = all.filter(f => f.name.startsWith("p")).length;
-    const pct = Math.round(n/604*100);
     const b = document.getElementById("fontBar");
     const c = document.getElementById("fontCount");
-    if (b) b.style.width = pct + "%";
-    if (c) c.textContent = n + " / 604 (" + pct + "%)";
+    const status = document.getElementById("fontStatus");
+    if (b) b.style.width = "100%";
+    if (c) c.textContent = "604 / 604 (100%)";
+    if (status) status.textContent = "All 604 page-specific QCF fonts are bundled in this app.";
   },
   async autoResumeFonts() {
-    const all = await DB.all("fonts");
-    const have = new Set(all.filter(f => /^p\\d+$/.test(f.name)).map(f => f.name));
-    const queue = [];
-    for (let p = 1; p <= 604; p++) if (!have.has("p"+p)) queue.push(p);
-    const statusEl = document.getElementById("fontStatus");
-    const countEl = document.getElementById("fontCount");
-    const barEl = document.getElementById("fontBar");
-    const update = (done, failed) => {
-      const total = have.size + done;
-      const pct = Math.round(total / 604 * 100);
-      if (barEl) barEl.style.width = pct + "%";
-      if (countEl) countEl.textContent = total + " / 604 (" + pct + "%)";
-      const message = failed
-        ? "Prepared " + total + " / 604. " + failed + " fonts need retry; keep the app online."
-        : (total >= 604 ? "All 604 page fonts are ready for offline use." : "Preparing page fonts… " + total + " / 604");
-      if (statusEl) statusEl.textContent = message;
-      const splashStatus = document.getElementById("splashStatus");
-      const splashBar = document.getElementById("splashBar");
-      if (splashStatus) splashStatus.textContent = message;
-      if (splashBar) splashBar.style.width = pct + "%";
-    };
-    update(0, 0);
-    if (!queue.length) { update(0, 0); return; }
-    if (!navigator.onLine) {
-      if (statusEl) statusEl.textContent = "Offline: " + have.size + " / 604 page fonts are available. Connect once to finish preparation.";
-      return;
-    }
-    let idx = 0, done = 0, failed = 0;
-    const workers = 3;
-    const worker = async () => {
-      while (idx < queue.length && navigator.onLine) {
-        const p = queue[idx++];
-        const url = "https://verses.quran.foundation/fonts/quran/hafs/v1/woff2/p" + p + ".woff2";
-        try {
-          const r = await fetch(url, { cache: "force-cache" });
-          if (!r.ok) throw new Error("HTTP " + r.status);
-          const buf = await r.arrayBuffer();
-          if (!buf.byteLength) throw new Error("Empty font");
-          await DB.put("fonts", { name:"p"+p, data:buf });
-          done++;
-        } catch (e) { failed++; console.warn("Page font p"+p+" could not be prepared", e); }
-        update(done, failed);
-      }
-    };
-    await Promise.all(Array.from({ length:workers }, worker));
-    const finalAll = await DB.all("fonts");
-    const finalCount = finalAll.filter(f => /^p\\d+$/.test(f.name)).length;
-    if (barEl) barEl.style.width = Math.round(finalCount / 604 * 100) + "%";
-    if (countEl) countEl.textContent = finalCount + " / 604 (" + Math.round(finalCount / 604 * 100) + "%)";
-    if (statusEl) statusEl.textContent = finalCount === 604
-      ? "All 604 page-specific fonts are stored on this device. Offline page rendering is ready."
-      : "Prepared " + finalCount + " / 604 fonts. Keep online and reopen the app to retry the missing fonts.";
-  },
+    // The complete QCF V1 font set is packaged under www/fonts/qcf-v1.
+    // Fonts.page() loads each page font locally; no CDN download is required.
+    await this.updateFontUI();
+  }
 };
 
 const Fonts = {
@@ -1355,13 +1309,6 @@ const Fonts = {
     } catch (e) {}
     const rec = await DB.get("fonts", "p" + pageNum);
     if (rec?.data) { try { const f = new FontFace(name, rec.data); await f.load(); document.fonts.add(f); this.loaded.add(name); return name; } catch (e) {} }
-    if (navigator.onLine) {
-      try {
-        const url = "https://verses.quran.foundation/fonts/quran/hafs/v1/woff2/p" + pageNum + ".woff2";
-        const r = await fetch(url);
-        if (r.ok) { const buf = await r.arrayBuffer(); await DB.put("fonts", { name:"p"+pageNum, data:buf }); const f = new FontFace(name, buf); await f.load(); document.fonts.add(f); this.loaded.add(name); return name; }
-      } catch (e) {}
-    }
     return "'DigitalKhatt Old Madina','Amiri',serif";
   }
 };
@@ -2378,15 +2325,50 @@ const Lessons = {
 /* ===== Audio ===== */
 const AudioPlayer = {
   el: null,
-  play(verseKey) {
-    const [s,a] = String(verseKey).split(":").map(Number);
-    if (!s || !a) return;
+  native() { return window.Capacitor?.Plugins?.OfflineAudio || null; },
+  async chooseOfflineFolder() {
+    const plugin = this.native();
+    if (!plugin) { U.toast("Offline audio folder selection is available in the Android APK."); return; }
+    try {
+      const result = await plugin.chooseFolder();
+      if (result?.selected) {
+        const status = document.getElementById("offlineAudioStatus");
+        if (status) status.textContent = "Offline audio folder selected.";
+        U.toast("Offline Quran audio folder selected.");
+      }
+    } catch (e) { U.toast("Could not select audio folder: " + (e.message || e)); }
+  },
+  async refreshOfflineStatus() {
+    const plugin = this.native();
+    const status = document.getElementById("offlineAudioStatus");
+    if (!plugin) { if (status) status.textContent = "Available in the Android APK."; return; }
+    try {
+      const result = await plugin.getStatus();
+      if (status) status.textContent = result?.configured
+        ? "Offline audio folder is configured."
+        : "No offline audio folder selected. Choose a folder containing MP3 files.";
+    } catch (e) { if (status) status.textContent = "Offline audio status unavailable."; }
+  },
+  async play(verseKey) {
+    const [surah, ayah] = String(verseKey).split(":").map(Number);
+    if (!surah || !ayah) return;
+    const plugin = this.native();
+    if (plugin) {
+      try {
+        const status = await plugin.getStatus();
+        if (status?.configured) {
+          const result = await plugin.playAyah({ surah, ayah });
+          if (result?.played) return;
+          if (result?.reason === "not_found") U.toast("This ayah's MP3 was not found in the selected folder.");
+        }
+      } catch (e) { console.warn("Native offline audio unavailable", e); }
+    }
     const rec = State.settings.audio.reciter || "Alafasy_128kbps";
-    const url = "https://everyayah.com/data/" + rec + "/" + String(s).padStart(3,"0") + String(a).padStart(3,"0") + ".mp3";
+    const url = "https://everyayah.com/data/" + rec + "/" + String(surah).padStart(3,"0") + String(ayah).padStart(3,"0") + ".mp3";
     try {
       if (this.el) this.el.pause();
       this.el = new Audio(url);
-      this.el.play().catch(() => U.toast("Audio unavailable"));
+      this.el.play().catch(() => U.toast("Audio unavailable. Select a local MP3 folder for offline playback."));
     } catch (e) { U.toast("Audio unavailable"); }
   },
   toggle() {
@@ -3105,6 +3087,7 @@ const App = {
     await Ingest.run();
     await PersistentData.restoreIfEmpty();
     await Settings.load();
+    await AudioPlayer.refreshOfflineStatus();
     await Students.load();
     await Lesson.load();
     await Marks.load();
