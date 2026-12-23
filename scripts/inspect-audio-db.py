@@ -21,4 +21,23 @@ if {'sura','ayah','time'}.issubset(cols):
     print('SURAH_COUNTS:')
     for row in con.execute('SELECT sura, COUNT(*), MIN(ayah), MAX(ayah), MIN(time), MAX(time) FROM timings GROUP BY sura ORDER BY sura'):
         print(row)
+
+    problems = []
+    for sura, in con.execute('SELECT DISTINCT sura FROM timings ORDER BY sura'):
+        rows = con.execute(
+            'SELECT ayah, time FROM timings WHERE sura=? ORDER BY ayah', (sura,)
+        ).fetchall()
+        ayahs = [row[0] for row in rows]
+        times = [row[1] for row in rows]
+        if not ayahs or ayahs != list(range(1, len(ayahs) + 1)):
+            problems.append(f'surah {sura}: ayah sequence has a gap or does not start at 1')
+        if times and times[0] != 0:
+            problems.append(f'surah {sura}: first ayah does not start at 0 ms')
+        if any(current <= previous for previous, current in zip(times, times[1:])):
+            problems.append(f'surah {sura}: timing values are not strictly increasing')
+    print('TIMING_SEQUENCE_VALIDATION:', 'PASS' if not problems else 'FAIL')
+    for problem in problems:
+        print('TIMING_SEQUENCE_PROBLEM:', problem)
+    if problems:
+        raise SystemExit(1)
 con.close()
