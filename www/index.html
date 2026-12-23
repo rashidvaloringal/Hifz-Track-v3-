@@ -575,26 +575,42 @@ body.app-fullscreen .topbar .tb-center { min-width:0; }
 body.app-fullscreen .topbar .tb-right { flex-shrink:0; }
 body.app-fullscreen .reader-page-btn { min-width:92px; }
 
-/* Keep the tool dock and page controls accessible in immersive fullscreen. */
-body.app-fullscreen .stage {
-  top:52px; bottom:calc(104px + env(safe-area-inset-bottom));
-}
+/* Focused Mushaf fullscreen: keep only the Quran page and one Select control. */
+body.app-fullscreen .topbar,
+body.app-fullscreen .dock,
 body.app-fullscreen .reader-nav {
-  display:flex !important; position:fixed; left:0; right:0;
-  bottom:env(safe-area-inset-bottom); height:46px; min-height:46px;
-  z-index:1130; background:rgba(10,15,13,.98);
+  display:none !important;
 }
-body.app-fullscreen .dock {
-  display:flex !important; position:fixed; left:0; right:0;
-  bottom:calc(46px + env(safe-area-inset-bottom)); height:58px; min-height:58px;
-  z-index:1130; background:rgba(10,15,13,.98);
+body.app-fullscreen .stage {
+  position:fixed; inset:0; top:0; bottom:0; left:0; right:0;
+  width:100vw; height:100dvh; padding:0 !important; margin:0;
+  z-index:1100; overflow:auto;
 }
-body.app-fullscreen .menu { z-index:1140; }
+body.app-fullscreen .mushaf-sheet {
+  height:100%; max-height:100%; border-radius:0;
+}
+#fullscreenSelectBtn { display:none; }
+body.app-fullscreen #fullscreenSelectBtn {
+  display:flex !important; position:fixed;
+  right:calc(14px + env(safe-area-inset-right));
+  bottom:calc(14px + env(safe-area-inset-bottom));
+  z-index:1160; min-width:58px; height:44px;
+  padding:0 13px; align-items:center; justify-content:center; gap:6px;
+  border:1px solid rgba(255,255,255,.22); border-radius:12px;
+  background:rgba(10,15,13,.88); color:#fff;
+  box-shadow:0 3px 14px rgba(0,0,0,.28);
+  font-size:13px; font-weight:700;
+}
+body.app-fullscreen #fullscreenSelectBtn.active {
+  background:var(--gold-500); color:#17251d; border-color:var(--gold-400);
+}
+body.app-fullscreen .menu { z-index:1180; }
 </style>
 </head>
 <body>
 
 <button id="fullscreenExit" onclick="UI.toggleFullscreen()" title="Exit full screen" aria-label="Exit full screen">×</button>
+<button id="fullscreenSelectBtn" class="dock-btn" onclick="Marks.setTool('select')" title="Select — Play / Lesson" aria-label="Select Play or Lesson">👆 Select</button>
 
 <div class="splash" id="splash">
   <div class="splash-card">
@@ -1938,6 +1954,7 @@ const Marks = {
     }
     btn?.classList.toggle("active", t !== "eraser");
     document.getElementById("selectBtn")?.classList.toggle("active", t === "select");
+    document.getElementById("fullscreenSelectBtn")?.classList.toggle("active", t === "select");
     eraserBtn?.classList.toggle("danger-on", t === "eraser");
     pencilBtn?.classList.remove("pencil-on");
     Menus.updateToolMenu();
