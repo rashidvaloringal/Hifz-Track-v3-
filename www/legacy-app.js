@@ -1358,13 +1358,7 @@ const AudioPlayer = {
         }
       } catch (e) { console.warn("Native offline audio unavailable", e); }
     }
-    const rec = State.settings.audio.reciter || "Alafasy_128kbps";
-    const url = "https://everyayah.com/data/" + rec + "/" + String(surah).padStart(3,"0") + String(ayah).padStart(3,"0") + ".mp3";
-    try {
-      if (this.el) this.el.pause();
-      this.el = new Audio(url);
-      this.el.play().catch(() => U.toast("Audio unavailable. Select a local MP3 folder for offline playback."));
-    } catch (e) { U.toast("Audio unavailable"); }
+    U.toast("ഈ ആയത്തിന്റെ MP3 HifzTrack/Audio ഫോൾഡറിൽ ലഭ്യമല്ല.");
   },
   toggle() {
     State.settings.audio.enabled = !State.settings.audio.enabled;
