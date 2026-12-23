@@ -1,22 +1,17 @@
-# GitHub-ലേക്ക് Android ഫോണിൽ നിന്ന് അപ്‌ലോഡ് ചെയ്യാനുള്ള നിർദ്ദേശങ്ങൾ
+# Android ഫോണിൽ നിന്ന് APK build ചെയ്യാനുള്ള നിർദ്ദേശങ്ങൾ
 
-ഈ ZIP-ൽ Al-Halaqah വെബ് ആപ്പിന്റെ Capacitor Android source-ഉം APK build ചെയ്യാനുള്ള GitHub Actions workflow-ഉം ഉൾപ്പെടുത്തിയിട്ടുണ്ട്. ഇത് APK തന്നെയല്ല; GitHub Actions ആണ് APK നിർമ്മിക്കുക.
+ഈ repository-യിൽ നിലവിലുള്ള UI നിലനിർത്തിയുള്ള Native Android source ആണ്. APK നേരിട്ട് ZIP-ൽ ഇല്ല; GitHub Actions build ചെയ്യുന്നു.
 
-## ചെയ്യേണ്ടത്
-
-1. ZIP ഫോണിൽ extract ചെയ്യുക.
-2. Chrome-ൽ `https://github.com/rashidvaloringal/Hifz-track-v2-` തുറന്ന് login ചെയ്യുക.
-3. Repository-യിലെ `main` branch തുറക്കുക.
-4. **Add file → Upload files** തിരഞ്ഞെടുക്കുക.
-5. Extract ചെയ്ത ഫോൾഡറിലെ ഫയലുകളും ഫോൾഡറുകളും repository root-ലേക്ക് അപ്‌ലോഡ് ചെയ്യുക. പ്രധാനമായി `.github/workflows/build-android-apk.yml`, `package.json`, `capacitor.config.json`, `www` ഫോൾഡർ എന്നിവ ശരിയായ അതേ പാതകളിൽ വരണം.
-6. **Commit changes** അമർത്തുക.
-7. Repository-യിലെ **Actions** tab തുറക്കുക. `Build Al-Halaqah Android APK` workflow പ്രവർത്തനം തുടങ്ങും. ആദ്യമായി workflow-ന് അനുമതി ചോദിച്ചാൽ അനുവദിക്കുക.
-8. Build വിജയിച്ചാൽ Actions-ൽ ആ run തുറന്ന് **Artifacts** ഭാഗത്തുനിന്ന് `Al-Halaqah-debug-APK` ZIP ഡൗൺലോഡ് ചെയ്യുക.
-9. ആ ZIP extract ചെയ്ത് `app-debug.apk` ടാബ്ലറ്റിൽ install ചെയ്യുക. Android settings-ൽ ആവശ്യപ്പെട്ടാൽ ഈ ഫയൽ മാനേജർ/ബ്രൗസറിന് “Install unknown apps” അനുമതി നൽകണം.
+## ഈ development branch ഉപയോഗിക്കുക
+1. GitHub-ൽ `rashidvaloringal/Hifz-Track-v3-` തുറക്കുക.
+2. Branch dropdown-ൽ `native-offline-integration` തിരഞ്ഞെടുക്കുക.
+3. **Actions** തുറക്കുക.
+4. **Build Hifz Track V3 Lite APK** workflow run തുറക്കുക.
+5. ഏറ്റവും പുതിയ run വിജയിച്ചാൽ Artifacts ഭാഗത്ത് നിന്ന് APK artifact ZIP ഡൗൺലോഡ് ചെയ്യുക.
+6. ZIP extract ചെയ്ത് APK Android tablet-ൽ install ചെയ്യുക.
 
 ## ശ്രദ്ധിക്കുക
-
-- `www` ഫോൾഡറിലെ നിലവിലുള്ള വെബ് ഫയലുകൾ repository-യിലെ പഴയവയുമായി merge/replace ചെയ്യണം; `www/www` എന്ന ഇരട്ട ഫോൾഡർ ഉണ്ടാകരുത്.
-- `.github` hidden ഫോൾഡറാണ്. ഫോണിലെ file picker അത് കാണിക്കാത്ത പക്ഷം GitHub വെബ്സൈറ്റിൽ **Add file → Create new file** വഴി `.github/workflows/build-android-apk.yml` എന്ന പാതയിൽ workflow ഫയൽ വേർതിരിച്ച് സൃഷ്ടിക്കുക; ഈ ZIP-ലുള്ള അതേ ഉള്ളടക്കം paste ചെയ്യുക.
-- ഈ APK build വിജയിച്ചാലും, എല്ലാ Quran പേജ് ഫോണ്ടുകളും offline-ൽ ലഭിക്കാൻ ആദ്യമായി ഇന്റർനെറ്റിൽ തുറന്ന് 604/604 ഫോണ്ട് ഡൗൺലോഡ് പൂർത്തിയാകണം. Audio, PDF/export, Android 9/10-ലെ save പ്രവർത്തനങ്ങൾ യഥാർത്ഥ ടാബ്ലറ്റിൽ പരിശോധിക്കണം.
-- ഇത് debug APK ആണ്; Play Store release-നുള്ള signed release APK അല്ല.
+- ഈ development പ്രവർത്തനങ്ങൾ `native-offline-integration` branch-ൽ മാത്രം നടത്തുക. `main` അല്ലെങ്കിൽ `integration-mainline`-ലേക്ക് മാറ്റങ്ങൾ merge ചെയ്യരുത്.
+- QCF V1 604 fonts ഇതിനകം repository-ൽ bundled ആണ്; വേറിട്ട് `qcf-v1-fonts.zip` upload ചെയ്യേണ്ടതില്ല.
+- Audio offline ആക്കാൻ MP3 files വേറെ ഫോൾഡറിൽ ചേർത്ത് app Settings → Audio → Select offline audio folder വഴി തിരഞ്ഞെടുക്കണം.
+- Build വിജയിച്ചാലും target tablet-ൽ PDF, backup/restore, fullscreen, audio, airplane mode എന്നിവ പരിശോധിക്കണം.
