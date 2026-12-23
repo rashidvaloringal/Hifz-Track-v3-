@@ -7,6 +7,7 @@ on:
       - main
       - integration-mainline
       - native-offline-integration
+      - react-native-migration
 
 permissions:
   contents: read
@@ -83,18 +84,17 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          source = Path("www/index.html").read_text(encoding="utf-8")
-          scripts = source.split("<script>", 1)
-          if len(scripts) != 2:
-              raise SystemExit("Application script block not found")
-          script = scripts[1].split("</script>", 1)[0]
-          Path("/tmp/hifz-app.js").write_text(script, encoding="utf-8")
-          print("Extracted application JavaScript for syntax validation.")
+          source = Path("www/legacy-app.js").read_text(encoding="utf-8")
+          Path("/tmp/hifz-app.js").write_text(source, encoding="utf-8")
+          print("Prepared extracted application JavaScript for syntax validation.")
           PY
           node --check /tmp/hifz-app.js
 
       - name: Install npm dependencies
         run: npm install --no-audit --no-fund
+
+      - name: Build Vite application
+        run: npm run build
 
       - name: Create Android project
         run: npx cap add android

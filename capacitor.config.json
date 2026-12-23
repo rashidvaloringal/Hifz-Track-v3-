@@ -1,6 +1,6 @@
 {
   "appId": "com.alhalaqah.hifz",
   "appName": "Al-Halaqah",
-  "webDir": "www",
+  "webDir": "dist",
   "bundledWebRuntime": false
 }

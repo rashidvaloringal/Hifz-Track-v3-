@@ -1,17 +1,28 @@
 {
-  "name": "hifz-track-v3-android",
-  "version": "3.0.0",
+  "name": "hifz-track-v3",
+  "version": "3.1.0",
   "private": true,
-  "description": "Hifz Track V3 Android source preserving existing Hifz Track features",
+  "type": "module",
+  "description": "Hifz Track using React, TypeScript, Vite and Capacitor while preserving existing features",
   "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 0.0.0.0",
     "android:add": "cap add android",
-    "android:sync": "cap sync android"
+    "android:sync": "npm run build && cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "^6.2.1",
-    "@capacitor/core": "^6.2.1"
+    "@capacitor/core": "^6.2.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.2.1"
+    "@capacitor/cli": "^6.2.1",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "~5.6.3",
+    "vite": "^5.4.11"
   }
 }
