@@ -589,6 +589,7 @@ body.app-fullscreen .dock {
   bottom:calc(46px + env(safe-area-inset-bottom)); height:58px; min-height:58px;
   z-index:1130; background:rgba(10,15,13,.98);
 }
+body.app-fullscreen .menu { z-index:1140; }
 </style>
 </head>
 <body>
@@ -702,6 +703,7 @@ body.app-fullscreen .dock {
     <span class="label" id="toolBtnLabel">Underline</span>
     <span class="caret" style="font-size:8px;opacity:0.6;">▼</span>
   </button>
+  <button class="dock-btn" id="selectBtn" onclick="Marks.setTool('select')" title="Select — Play / Lesson" aria-label="Select Play or Lesson">👆<span class="label">Select</span></button>
   <button class="dock-btn" id="eraserBtn" onclick="Marks.setTool('eraser')" title="Eraser">🧹</button>
   <button class="dock-btn" id="pencilBtn" onclick="Pencil.toggle()" title="Pencil">✏️</button>
   <button class="dock-btn" id="audioBtn" onclick="AudioPlayer.toggle()" title="Audio">🔇</button>
@@ -1935,6 +1937,7 @@ const Marks = {
       if (label) label.textContent = map[t].label;
     }
     btn?.classList.toggle("active", t !== "eraser");
+    document.getElementById("selectBtn")?.classList.toggle("active", t === "select");
     eraserBtn?.classList.toggle("danger-on", t === "eraser");
     pencilBtn?.classList.remove("pencil-on");
     Menus.updateToolMenu();
