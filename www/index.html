@@ -477,7 +477,7 @@ body.app-fullscreen #fullscreenExit { display:none !important; }
 .reader-nav {
   height:44px; flex:0 0 44px; display:flex; align-items:center; justify-content:space-between;
   gap:8px; padding:3px 10px; background:var(--surface-1); border-top:1px solid var(--border-1);
-  direction:ltr; position:relative; z-index:35;
+  direction:rtl; position:relative; z-index:35;
 }
 .reader-page-btn {
   min-width:94px; height:36px; padding:0 12px; border-radius:9px; border:1px solid var(--border-2);
@@ -523,7 +523,7 @@ body.app-fullscreen .reader-nav { display:none !important; }
 }
 .sheet-tab { text-align:left; padding:11px 12px; border-radius:9px; font-size:12px; }
 .sheet-body { grid-column:2; grid-row:2; min-width:0; padding:20px 24px 28px; }
-.reader-nav-hint { color:var(--text-3); font-size:11px; font-weight:600; text-align:center; flex:1; }
+.reader-nav-hint { color:var(--text-3); font-size:11px; font-weight:600; text-align:center; flex:1; direction:ltr; }
 .reader-page-btn { min-width:104px; }
 .reader-size-card { background:var(--surface-2); border:1px solid var(--border-2); border-radius:13px; padding:14px; }
 .reader-size-controls input[type=range] { flex:1; min-width:80px; accent-color:var(--gold-500); }
@@ -558,11 +558,13 @@ body.app-fullscreen .reader-nav { display:none !important; }
 .book-spread.page-turn-next { animation:mushafTurnNext 360ms cubic-bezier(.22,.72,.24,1) both; }
 .book-spread.page-turn-prev { animation:mushafTurnPrev 360ms cubic-bezier(.22,.72,.24,1) both; }
 @keyframes mushafTurnNext {
-  0% { opacity:.72; transform:perspective(1200px) translateX(22px) rotateY(-5deg); }
+  /* Arabic Mushaf: the next page turns from the right toward the left. */
+  0% { opacity:.72; transform:perspective(1200px) translateX(-22px) rotateY(5deg); }
   100% { opacity:1; transform:perspective(1200px) translateX(0) rotateY(0); }
 }
 @keyframes mushafTurnPrev {
-  0% { opacity:.72; transform:perspective(1200px) translateX(-22px) rotateY(5deg); }
+  /* Returning to the previous page reverses the page-turn direction. */
+  0% { opacity:.72; transform:perspective(1200px) translateX(22px) rotateY(-5deg); }
   100% { opacity:1; transform:perspective(1200px) translateX(0) rotateY(0); }
 }
 @media (prefers-reduced-motion:reduce) {
