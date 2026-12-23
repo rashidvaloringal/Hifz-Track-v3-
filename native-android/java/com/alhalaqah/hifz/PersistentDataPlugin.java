@@ -35,14 +35,21 @@ public class PersistentDataPlugin extends Plugin {
         if (result == null || result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
             JSObject out = new JSObject(); out.put("selected", false); call.resolve(out); return;
         }
-        Uri uri = result.getData().getData();
+        Uri selected = result.getData().getData();
         int flags = result.getData().getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         try {
-            getContext().getContentResolver().takePersistableUriPermission(uri, flags);
-            getContext().getSharedPreferences(PREFS, 0).edit().putString(TREE, uri.toString()).apply();
-            ensureFolder(uri, "student_photos");
-            JSObject out = new JSObject(); out.put("selected", true); out.put("uri", uri.toString()); call.resolve(out);
-        } catch (Exception e) { call.reject("Could not keep access to the selected folder: " + e.getMessage(), e); }
+            getContext().getContentResolver().takePersistableUriPermission(selected, flags);
+            Uri root = "HifzTrack".equalsIgnoreCase(displayName(selected)) ? selected : asTreeUri(ensureFolder(selected, "HifzTrack"));
+            Uri audio = asTreeUri(ensureFolder(root, "Audio"));
+            ensureFolder(root, "Backup");
+            ensureFolder(root, "StudentPhotos");
+            ensureFolder(root, "Reports");
+            ensureFolder(root, "Database");
+            getContext().getSharedPreferences(PREFS, 0).edit().putString(TREE, root.toString()).apply();
+            JSObject out = new JSObject();
+            out.put("selected", true); out.put("uri", root.toString()); out.put("audioUri", audio.toString());
+            out.put("foldersCreated", true); call.resolve(out);
+        } catch (Exception e) { call.reject("Could not create HifzTrack folders: " + e.getMessage(), e); }
     }
 
     @PluginMethod
@@ -52,9 +59,10 @@ public class PersistentDataPlugin extends Plugin {
             if (tree == null) { call.reject("Select the permanent backup folder first."); return; }
             String json = call.getString("json");
             if (json == null || json.isEmpty()) { call.reject("Backup data is empty."); return; }
-            writeChild(tree, "HifzTrack-latest.json", "application/json", json.getBytes(StandardCharsets.UTF_8));
+            Uri backupFolder = ensureFolder(tree, "Backup");
+            writeChild(backupFolder, "HifzTrack-latest.json", "application/json", json.getBytes(StandardCharsets.UTF_8));
             JSONArray photos = new JSONArray(call.getString("photos", "[]"));
-            Uri photoFolder = ensureFolder(tree, "student_photos");
+            Uri photoFolder = ensureFolder(tree, "StudentPhotos");
             java.util.HashSet<String> keep = new java.util.HashSet<>();
             for (int i = 0; i < photos.length(); i++) {
                 JSONObject photo = photos.getJSONObject(i);
@@ -77,7 +85,9 @@ public class PersistentDataPlugin extends Plugin {
         try {
             Uri tree = savedTree();
             if (tree == null) { JSObject out = new JSObject(); out.put("found", false); call.resolve(out); return; }
-            Uri file = findChild(tree, "HifzTrack-latest.json");
+            Uri backupFolder = ensureFolder(tree, "Backup");
+            Uri file = findChild(backupFolder, "HifzTrack-latest.json");
+            if (file == null) file = findChild(tree, "HifzTrack-latest.json"); // legacy backup location
             if (file == null) { JSObject out = new JSObject(); out.put("found", false); call.resolve(out); return; }
             try (InputStream in = getContext().getContentResolver().openInputStream(file); ByteArrayOutputStream outBytes = new ByteArrayOutputStream()) {
                 if (in == null) throw new IllegalStateException("Cannot open backup file.");
@@ -88,9 +98,35 @@ public class PersistentDataPlugin extends Plugin {
         } catch (Exception e) { call.reject("Could not read permanent backup: " + e.getMessage(), e); }
     }
 
+    @PluginMethod
+    public void getStatus(PluginCall call) {
+        Uri root = savedTree();
+        JSObject out = new JSObject();
+        out.put("configured", root != null);
+        out.put("rootUri", root == null ? "" : root.toString());
+        try { out.put("audioUri", root == null ? "" : asTreeUri(ensureFolder(root, "Audio")).toString()); }
+        catch (Exception e) { out.put("audioUri", ""); }
+        call.resolve(out);
+    }
+
     private Uri savedTree() {
         String value = getContext().getSharedPreferences(PREFS, 0).getString(TREE, null);
         return value == null ? null : Uri.parse(value);
+    }
+
+    private Uri asTreeUri(Uri uri) {
+        Uri document = asDocumentUri(uri);
+        return DocumentsContract.buildTreeDocumentUri(document.getAuthority(), DocumentsContract.getDocumentId(document));
+    }
+
+    private String displayName(Uri tree) {
+        try {
+            Uri doc = asDocumentUri(tree);
+            try (Cursor c = getContext().getContentResolver().query(doc, new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+                if (c != null && c.moveToFirst()) return c.getString(0);
+            }
+        } catch (Exception ignored) {}
+        return "";
     }
 
     private Uri asDocumentUri(Uri uri) {
