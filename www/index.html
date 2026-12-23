@@ -3000,6 +3000,17 @@ const PersistentData = {
     clearTimeout(this._backupTimer);
     this._backupTimer = setTimeout(() => this.backupNow(), 2500);
   },
+  async setupIfNeeded() {
+    const p = this.plugin();
+    if (!p || localStorage.getItem("hifz_storage_setup_attempted") === "1") return;
+    try {
+      const status = await p.getStatus();
+      if (status?.configured) return;
+      localStorage.setItem("hifz_storage_setup_attempted", "1");
+      U.toast("സ്ഥിരമായ HifzTrack ഫോൾഡർ സജ്ജീകരിക്കാൻ ഒരു സ്ഥലം തിരഞ്ഞെടുക്കുക.");
+      await this.chooseFolder();
+    } catch (e) { console.warn("Storage setup check failed", e); }
+  },
   async chooseFolder() {
     const p = this.plugin();
     if (!p) { U.toast("Permanent folder access is available in the Android app."); return; }
@@ -3286,6 +3297,8 @@ const App = {
       if (e.key === "ArrowLeft") Reader.next();
       if (e.key === "Escape") Menus.closeAll();
     });
+    // First launch: ask once for a public parent folder, then create HifzTrack and its subfolders.
+    setTimeout(() => PersistentData.setupIfNeeded(), 900);
   },
   async reload() {
     await Settings.load();
