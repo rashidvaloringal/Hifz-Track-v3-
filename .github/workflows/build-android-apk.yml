@@ -349,7 +349,7 @@ jobs:
           if marker not in s:
               raise SystemExit("Immersive plugin registration not found")
           if "OfflineAudioPlugin.class" not in s:
-              s = s.replace(marker, marker + "\\n        registerPlugin(OfflineAudioPlugin.class);")
+              s = s.replace(marker, marker + "\n        registerPlugin(OfflineAudioPlugin.class);")
           p.write_text(s)
           print("OfflineAudioPlugin copied and registered.")
           PY
