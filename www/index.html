@@ -115,7 +115,7 @@ input, select, textarea { font:inherit; outline:none; }
 
 /* STAGE */
 .stage {
-  height:calc(100vh - 52px - 58px); height:calc(100dvh - 52px - 58px);
+  height:calc(100vh - 52px - 44px - 58px); height:calc(100dvh - 52px - 44px - 58px);
   overflow:hidden; display:flex; justify-content:center; align-items:center;
   padding:5px 3px;
   background:radial-gradient(circle at 50% 40%,#14201a 0%,#060908 100%);
@@ -439,7 +439,7 @@ body.app-fullscreen #fullscreenExit { display:flex; }
   .tb-right { flex:1 1 100%; justify-content:flex-end; gap:8px; }
   .lesson-date-picker { width:145px; max-width:none; font-size:12px; }
   .pill-btn { min-height:38px; max-width:180px; font-size:12px; padding:8px 11px; }
-  .stage { height:calc(100dvh - 116px - 64px); padding:8px; }
+   .stage { height:calc(100dvh - 116px - 44px - 64px); padding:8px; }
   .mushaf-sheet { max-width:92vw; padding:9px 18px 8px; }
   .sheet-header { height:24px; font-size:13px; }
   .sheet-footer { height:22px; }
@@ -449,7 +449,7 @@ body.app-fullscreen #fullscreenExit { display:flex; }
 @media (min-width:700px) and (max-width:1000px) and (orientation:landscape) {
   .topbar { min-height:60px; height:60px; flex-wrap:nowrap; }
   .tb-right { flex:0 1 auto; }
-  .stage { height:calc(100dvh - 60px - 64px); }
+   .stage { height:calc(100dvh - 60px - 44px - 64px); }
   .mushaf-sheet { max-width:48vw; }
 }
 @media (min-width:1001px) {
@@ -462,6 +462,36 @@ body.app-fullscreen #fullscreenExit { display:flex; }
 }
 
 
+/* Bottom Quran page navigation and touch zoom */
+.reader-nav {
+  height:44px; flex:0 0 44px; display:flex; align-items:center; justify-content:space-between;
+  gap:8px; padding:3px 10px; background:var(--surface-1); border-top:1px solid var(--border-1);
+  direction:ltr; position:relative; z-index:35;
+}
+.reader-page-btn {
+  min-width:94px; height:36px; padding:0 12px; border-radius:9px; border:1px solid var(--border-2);
+  background:var(--surface-2); color:var(--gold-400); display:flex; align-items:center; justify-content:center;
+  gap:8px; font-size:20px; font-weight:800; line-height:1;
+}
+.reader-page-btn span { font-family:'Noto Sans Malayalam',sans-serif; font-size:10px; font-weight:700; color:var(--text-1); }
+.reader-page-btn:active,.reader-zoom-btn:active { transform:scale(.96); background:var(--surface-3); }
+.reader-zoom-controls { display:flex; align-items:center; gap:5px; }
+.reader-zoom-btn { width:34px; height:34px; border-radius:8px; border:1px solid var(--border-2); background:var(--surface-2); color:var(--text-1); font-size:19px; font-weight:700; }
+.reader-zoom-btn.zoom-reset { width:48px; font-size:10px; color:var(--gold-400); }
+body.app-fullscreen .reader-nav { display:none !important; }
+.stage { overflow:auto; overscroll-behavior:contain; touch-action:pan-y pinch-zoom; }
+.book-spread { transform:scale(var(--reader-zoom,1)); transform-origin:center center; }
+@media (max-width:699px) {
+  .reader-nav { height:46px; flex-basis:46px; padding:4px 7px; }
+  .reader-page-btn { min-width:76px; padding:0 8px; gap:4px; }
+  .reader-page-btn span { font-size:9px; }
+  .reader-zoom-btn { width:31px; height:32px; }
+  .reader-zoom-btn.zoom-reset { width:42px; }
+}
+@media (max-width:360px) {
+  .reader-page-btn { min-width:66px; }
+  .reader-page-btn span { display:none; }
+}
 /* Surah/Juz navigation controls */
 .page-nav-select { height:34px; min-width:70px; max-width:112px; padding:0 7px; border:1px solid var(--border-2); border-radius:8px; background:var(--surface-2); color:var(--text-1); font-size:11px; font-weight:700; direction:rtl; }
 @media (max-width:699px) { .tb-center { gap:3px; } .page-nav-select { min-width:56px; max-width:76px; padding:0 3px; font-size:10px; } }
@@ -513,11 +543,9 @@ body.app-fullscreen #fullscreenExit { display:flex; }
     </div>
   </div>
   <div class="tb-center">
-    <button class="page-nav-btn" onclick="Reader.prev()" title="Previous Quran page" aria-label="Previous Quran page">›</button>
     <div class="page-indicator" id="pageIndicator" onclick="Reader.jump()">1</div>
     <select id="surahJump" class="page-nav-select" aria-label="Go to Surah" onchange="Reader.goSurah(this.value)"><option value="">سورة</option></select>
     <select id="juzJump" class="page-nav-select" aria-label="Go to Juz" onchange="Reader.goJuz(this.value)"><option value="">جزء</option></select>
-    <button class="page-nav-btn" onclick="Reader.next()" title="Next Quran page" aria-label="Next Quran page">‹</button>
   </div>
   <div class="tb-right">
     <label class="lesson-date-wrap" title="Lesson date">
@@ -570,6 +598,16 @@ body.app-fullscreen #fullscreenExit { display:flex; }
     </article>
   </div>
 </main>
+
+<nav class="reader-nav" aria-label="Quran page controls">
+  <button class="reader-page-btn" onclick="Reader.prev()" title="Previous page" aria-label="Previous page">› <span>السابق</span></button>
+  <div class="reader-zoom-controls">
+    <button class="reader-zoom-btn" onclick="Reader.zoom(-0.1)" aria-label="Zoom out" title="Zoom out">−</button>
+    <button class="reader-zoom-btn zoom-reset" onclick="Reader.resetZoom()" aria-label="Reset zoom" title="Reset zoom">100%</button>
+    <button class="reader-zoom-btn" onclick="Reader.zoom(0.1)" aria-label="Zoom in" title="Zoom in">＋</button>
+  </div>
+  <button class="reader-page-btn" onclick="Reader.next()" title="Next page" aria-label="Next page"><span>التالي</span> ‹</button>
+</nav>
 
 <nav class="dock">
   <button class="dock-btn" id="toolBtn" onclick="Menus.toggleTools(event)">
@@ -2334,6 +2372,19 @@ const Reader = {
   },
   prev() { if (State.currentPage > 1) this.go(State.currentPage - 1); },
   next() { if (State.currentPage < CONFIG[State.currentMushaf].pages) this.go(State.currentPage + 1); },
+  zoom(delta) {
+    const current = Number(document.getElementById("stage").dataset.zoom || 1);
+    const next = Math.max(0.75, Math.min(1.8, Math.round((current + delta) * 100) / 100));
+    this.setZoom(next);
+  },
+  resetZoom() { this.setZoom(1); },
+  setZoom(value) {
+    const stage = document.getElementById("stage");
+    const nav = document.querySelector(".zoom-reset");
+    stage.dataset.zoom = String(value);
+    stage.style.setProperty("--reader-zoom", String(value));
+    if (nav) nav.textContent = Math.round(value * 100) + "%";
+  },
   jump() {
     const max = CONFIG[State.currentMushaf].pages;
     const v = prompt("Page (1 - " + max + ")", State.currentPage);
@@ -2390,7 +2441,8 @@ const Reader = {
       surah.dataset.ready = "1";
     }
     if (juz && !juz.dataset.ready) {
-      juz.innerHTML = '<option value="">جزء</option>' + Array.from({length:30},(_,i)=>'<option value="' + (i+1) + '">' + U.ar(i+1) + '</option>').join("");
+      const juzNames = ["الم","سيقول السفهاء","تلك الرسل","لن تنالوا البر","والمحصنات","لا يحب الله","وإذا سمعوا","ولو أننا","قال الملأ","واعلموا","يعتذرون","وما من دابة","وما أبرئ","ربما","سبحان الذي","قال ألم","اقترب للناس","قد أفلح","وقال الذين","أمن خلق","اتل ما أوحي","ومن يقنت","وما لي","فمن أظلم","إليه يرد","حم","قال فما خطبكم","قد سمع الله","تبارك الذي","عمّ"];
+      juz.innerHTML = '<option value="">جزء</option>' + juzNames.map((name,i)=>'<option value="' + (i+1) + '">' + U.ar(i+1) + ' · ' + name + '</option>').join("");
       juz.dataset.ready = "1";
     }
     if (surah) surah.value = "";
@@ -2995,6 +3047,42 @@ const App = {
         if (State.quranReady) await Reader.render();
       }, 250);
     });
+    // Touch gestures: horizontal swipe changes page; two-finger pinch zooms the Mushaf.
+    const readerStage = document.getElementById("stage");
+    let touchStartX = 0, touchStartY = 0, touchStartDistance = 0, touchMoved = false;
+    const touchDistance = (a,b) => Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY);
+    readerStage.addEventListener("touchstart", e => {
+      if (Pencil.active) return;
+      touchMoved = false;
+      if (e.touches.length === 1) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      } else if (e.touches.length === 2) {
+        touchStartDistance = touchDistance(e.touches[0], e.touches[1]);
+      }
+    }, {passive:true});
+    readerStage.addEventListener("touchmove", e => {
+      if (Pencil.active || e.touches.length !== 2 || !touchStartDistance) return;
+      const distance = touchDistance(e.touches[0], e.touches[1]);
+      const current = Number(readerStage.dataset.zoom || 1);
+      thisZoom(distance / touchStartDistance);
+      function thisZoom(ratio) {
+        const next = Math.max(0.75, Math.min(1.8, Math.round(current * ratio * 100) / 100));
+        Reader.setZoom(next);
+      }
+      touchStartDistance = distance;
+      e.preventDefault();
+    }, {passive:false});
+    readerStage.addEventListener("touchend", e => {
+      if (Pencil.active || e.changedTouches.length !== 1 || !touchStartX) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        if (dx < 0) Reader.next(); else Reader.prev();
+      }
+      touchStartX = 0; touchStartY = 0; touchStartDistance = 0;
+    }, {passive:true});
+
     document.addEventListener("keydown", e => {
       const tag = e.target.tagName;
       if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
