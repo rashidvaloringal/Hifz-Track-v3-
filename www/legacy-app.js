@@ -2174,46 +2174,58 @@ const App = {
         if (State.quranReady) await Reader.render();
       }, 250);
     });
-    // Touch gestures: horizontal swipe changes page; two-finger pinch zooms the Mushaf.
+    // Touch gestures: one deliberate horizontal swipe turns exactly one page.
     const readerStage = document.getElementById("stage");
-    let touchStartX = 0, touchStartY = 0, touchStartDistance = 0, gesturePinched = false;
+    let touchStartX = 0, touchStartY = 0, touchStartId = null;
+    let touchStartDistance = 0, pinchStartZoom = 1, gesturePinched = false;
+    let horizontalSwipe = false, pageSwipeBusy = false;
     const touchDistance = (a,b) => Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY);
+    const resetTouchGesture = () => {
+      touchStartX = 0; touchStartY = 0; touchStartId = null;
+      touchStartDistance = 0; gesturePinched = false; horizontalSwipe = false;
+    };
     readerStage.addEventListener("touchstart", e => {
       if (Pencil.active) return;
-      if (e.touches.length === 1 && !gesturePinched) {
-        touchStartX = e.touches[0].clientX;
-        touchStartY = e.touches[0].clientY;
-      } else if (e.touches.length === 2) {
-        gesturePinched = true;
-        touchStartX = 0;
+      if (e.touches.length >= 2) {
+        gesturePinched = true; horizontalSwipe = false; touchStartId = null;
         touchStartDistance = touchDistance(e.touches[0], e.touches[1]);
+        pinchStartZoom = Number(readerStage.dataset.zoom || 1);
+        return;
+      }
+      if (e.touches.length === 1) {
+        const t = e.touches[0];
+        touchStartX = t.clientX; touchStartY = t.clientY;
+        touchStartId = t.identifier; horizontalSwipe = false;
       }
     }, {passive:true});
     readerStage.addEventListener("touchmove", e => {
-      if (Pencil.active || e.touches.length !== 2 || !touchStartDistance) return;
-      const distance = touchDistance(e.touches[0], e.touches[1]);
-      const current = Number(readerStage.dataset.zoom || 1);
-      thisZoom(distance / touchStartDistance);
-      function thisZoom(ratio) {
-        const next = Math.max(0.75, Math.min(1.8, Math.round(current * ratio * 100) / 100));
-        Reader.setZoom(next);
+      if (Pencil.active) return;
+      if (gesturePinched && e.touches.length >= 2 && touchStartDistance) {
+        const distance = touchDistance(e.touches[0], e.touches[1]);
+        const next = Math.max(0.75, Math.min(1.8, Math.round(pinchStartZoom * distance / touchStartDistance * 100) / 100));
+        Reader.setZoom(next); e.preventDefault(); return;
       }
-      touchStartDistance = distance;
-      e.preventDefault();
+      if (e.touches.length !== 1 || touchStartId === null) return;
+      const t = Array.from(e.touches).find(x => x.identifier === touchStartId);
+      if (!t) return;
+      const dx = t.clientX - touchStartX, dy = t.clientY - touchStartY;
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+        horizontalSwipe = true; e.preventDefault();
+      }
     }, {passive:false});
     readerStage.addEventListener("touchend", e => {
-      if (gesturePinched) {
-        if (e.touches.length === 0) { gesturePinched = false; touchStartDistance = 0; }
-        return;
-      }
-      if (Pencil.active || e.changedTouches.length !== 1 || !touchStartX) return;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-        if (dx < 0) Reader.next(); else Reader.prev();
-      }
-      touchStartX = 0; touchStartY = 0; touchStartDistance = 0;
+      if (gesturePinched) { if (e.touches.length === 0) resetTouchGesture(); return; }
+      const ended = Array.from(e.changedTouches).find(t => t.identifier === touchStartId);
+      if (!ended) { if (e.touches.length === 0) resetTouchGesture(); return; }
+      const dx = ended.clientX - touchStartX, dy = ended.clientY - touchStartY;
+      const shouldTurn = horizontalSwipe && Math.abs(dx) >= 75 && Math.abs(dx) > Math.abs(dy) * 1.35;
+      resetTouchGesture();
+      if (!shouldTurn || pageSwipeBusy || Pencil.active) return;
+      pageSwipeBusy = true;
+      if (dx < 0) Reader.next(); else Reader.prev();
+      setTimeout(() => { pageSwipeBusy = false; }, 430);
     }, {passive:true});
+    readerStage.addEventListener("touchcancel", resetTouchGesture, {passive:true});
 
     document.addEventListener("keydown", e => {
       const tag = e.target.tagName;
