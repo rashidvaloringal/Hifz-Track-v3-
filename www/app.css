@@ -572,3 +572,56 @@ body.app-fullscreen .mushaf-sheet {
 }
 
 body.app-fullscreen .menu { z-index:1180; }
+
+
+/* Settings is a normal full-screen app page, not a bottom sheet over the Mushaf.
+   The reader DOM, tool dock, menu IDs and all legacy handlers stay unchanged. */
+.sheet-scrim { z-index:1200; background:var(--app-bg); backdrop-filter:none; }
+.sheet-scrim.open { opacity:1; }
+.sheet-panel {
+  position:fixed; inset:0; bottom:auto; left:0; transform:translateY(100%);
+  width:100%; max-width:none; max-height:none; height:100%; height:100dvh;
+  border:0; border-radius:0; background:var(--app-bg); box-shadow:none;
+  z-index:1210; overflow:hidden;
+}
+.sheet-scrim.open .sheet-panel { transform:translateY(0); }
+.sheet-head {
+  min-height:58px; padding:10px 18px; background:var(--surface-1);
+  border-bottom:1px solid var(--border-1);
+}
+.sheet-head h3 { font-size:17px; color:var(--text-1); }
+.sheet-head .close-x {
+  width:auto; min-width:76px; height:38px; padding:0 12px;
+  border:1px solid var(--border-2); border-radius:9px;
+}
+.sheet-tabs {
+  width:100%; background:var(--surface-1); border-bottom:1px solid var(--border-1);
+  scrollbar-width:thin;
+}
+.sheet-tab { padding:10px 14px; font-size:12px; border-radius:8px; }
+.sheet-tab.active { background:var(--surface-2); color:var(--gold-400); box-shadow:inset 0 -2px var(--gold-500); }
+.sheet-body { background:var(--app-bg); padding:22px clamp(16px,3vw,36px) calc(28px + env(safe-area-inset-bottom)); }
+@media (min-width:900px) {
+  .sheet-panel {
+    display:grid; grid-template-columns:240px minmax(0,1fr);
+    grid-template-rows:64px minmax(0,1fr);
+  }
+  .sheet-head { grid-column:1 / -1; grid-row:1; }
+  .sheet-tabs {
+    grid-column:1; grid-row:2; display:flex; flex-direction:column;
+    align-items:stretch; gap:4px; padding:18px 12px;
+    border-bottom:0; border-right:1px solid var(--border-1); overflow-y:auto;
+  }
+  .sheet-tab { text-align:left; justify-content:flex-start; min-height:42px; }
+  .sheet-body { grid-column:2; grid-row:2; min-width:0; overflow-y:auto; }
+}
+@media (max-width:899px) {
+  .sheet-panel { display:flex; flex-direction:column; }
+  .sheet-tabs { display:flex; flex:0 0 auto; overflow-x:auto; }
+  .sheet-body { flex:1; min-height:0; overflow-y:auto; }
+}
+@media (max-width:600px) {
+  .sheet-head { min-height:54px; padding:8px 12px; }
+  .sheet-body { padding:16px 13px calc(24px + env(safe-area-inset-bottom)); }
+  .sheet-tab { min-height:42px; padding:9px 12px; }
+}
