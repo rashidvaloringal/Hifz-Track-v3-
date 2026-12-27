@@ -574,3 +574,8 @@ body.app-fullscreen .mushaf-sheet {
 }
 
 body.app-fullscreen .menu { z-index:1180; }
+
+/* Page-turn controls share the marking dock; keep the Mushaf canvas unobstructed. */
+.reader-page-btn[hidden], .class-board-launch[hidden] { display:none !important; }
+.reader-page-btn { flex:0 0 38px; min-width:38px; padding:0 8px; font-size:20px; }
+.dock { padding-bottom: env(safe-area-inset-bottom, 0px); }
