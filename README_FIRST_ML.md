@@ -1,6 +1,6 @@
 # Hifz Track V3 — Native Offline Android branch
 
-ഈ branch: `native-offline-integration`
+ഈ branch: `react-native-migration`
 
 നിലവിലുള്ള `integration-mainline` UI/UX അടിസ്ഥാനമാക്കി Native Android സൗകര്യങ്ങൾ ചേർക്കുന്ന development branch ആണ് ഇത്. `main`, `integration-mainline` മാറ്റേണ്ടതില്ല.
 
@@ -33,4 +33,4 @@ MP3 ഫയലുകൾ APK-യിൽ ഉൾപ്പെടുത്തിയി�
 Fullscreen-ലും Select (Play / Lesson), marking tools, page navigation controls എന്നിവ ലഭ്യമാകും.
 
 ## Build / test
-GitHub → Actions → **Build Hifz Track V3 Lite APK**. Build വിജയിച്ചതുകൊണ്ട് മാത്രം ഉപകരണത്തിൽ എല്ലാം ശരിയാണെന്ന് ഉറപ്പില്ല. യഥാർത്ഥ Android ഉപകരണത്തിൽ folder setup, backup/restore, uninstall/reinstall, audio, fullscreen, PDF, airplane mode എന്നിവ പരിശോധിക്കണം.
+GitHub → Actions → **Build Hifz Track V3 Lite APK**. Build വിജയിച്ചതുകൊണ്ട് മാത്രം ഉപകരണത്തിൽ എല്ലാം ശരിയാണെന്ന് ഉറപ്പില്ല. React shell നിലവിൽ legacy JavaScript runtime തന്നെയാണ് mount ചെയ്യുന്നത്; ഇത് പൂർണ്ണ React Native rewrite അല്ല. യഥാർത്ഥ Android ഉപകരണത്തിൽ folder setup, backup/restore, uninstall/reinstall, audio, fullscreen, PDF, airplane mode എന്നിവ പരിശോധിക്കണം.
