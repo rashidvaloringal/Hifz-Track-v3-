@@ -454,12 +454,13 @@ const I18n = {
     for (const node of nodes) {
       const parent = node.parentElement;
       if (!parent || parent.closest(".mushaf-sheet,[data-quran-text],script,style")) continue;
-      node.nodeValue = this.translate(node.nodeValue, lang);
+      const translated = this.translate(node.nodeValue, lang);
+      if (translated !== node.nodeValue) node.nodeValue = translated;
     }
     document.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el => {
       for (const attr of ["placeholder","title","aria-label"]) {
         const value = el.getAttribute(attr);
-        if (value) el.setAttribute(attr, this.translate(value, lang));
+        if (value) { const translated = this.translate(value, lang); if (translated !== value) el.setAttribute(attr, translated); }
       }
     });
     document.querySelectorAll('input[name="appLanguage"]').forEach(input => input.checked = input.value === lang);
