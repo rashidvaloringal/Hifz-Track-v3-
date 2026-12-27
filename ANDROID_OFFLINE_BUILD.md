@@ -19,7 +19,8 @@ Android removes the app's private data and its SAF permission when an app is uni
 ## Offline audio requirements
 Audio files are not bundled in this repository. Copy supported names directly into `HifzTrack/Audio`:
 - Per ayah: `001001.mp3`, `001002.mp3`, etc.
-- Per surah: `001.mp3` through `114.mp3`.
+- Per surah: `001.mp3` through `114.mp3` (Mishary Alafasy timing database).
+- Optional reciter-specific per-ayah names: `Alafasy_128kbps_001001.mp3`, `Husary_128kbps_001001.mp3`, etc. The selected reciter-prefixed file is tried first, then the generic filename. Other reciters should use per-ayah files because the bundled surah timing data is Alafasy-specific.
 
 ## Build and test
 Build success confirms source compilation and packaging, not physical-device compatibility. Test folder creation, backup, uninstall/reinstall restore, audio, fullscreen selection controls, PDF and airplane-mode operation on the target Android device.
