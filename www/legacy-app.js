@@ -1399,7 +1399,7 @@ const AyahAction = {
     const saved = await Lesson.startAt(boundary);
     if (!saved) return;
     document.querySelectorAll(".ayah-mark").forEach(el => el.classList.remove("lesson-start"));
-    c.el.classList.add("lesson-start");
+    document.querySelectorAll('.ayah-mark[data-verse="' + c.surah + ':' + c.ayah + '"]').forEach(el => el.classList.add("lesson-start"));
     U.toast("Lesson start saved: " + boundary.surah + " · " + boundary.ayah);
     this.close();
   },
@@ -1413,7 +1413,7 @@ const AyahAction = {
     }
     State.lastBoundary = { surah:SURAH_NAMES[c.surah], ayah:c.ayah, page:c.page };
     document.querySelectorAll(".ayah-mark").forEach(el => el.classList.remove("lesson-end"));
-    c.el.classList.add("lesson-end");
+    document.querySelectorAll('.ayah-mark[data-verse="' + c.surah + ':' + c.ayah + '"]').forEach(el => el.classList.add("lesson-end"));
     U.toast("End: " + SURAH_NAMES[c.surah] + " · " + c.ayah);
     this.close();
     setTimeout(() => Lesson.endDialog(), 250);
@@ -1537,7 +1537,7 @@ const Reader = {
       if (!text) continue;
       const isJ = U.isJalalah(w.uthmani || w.indopak || "");
       const verseKey = w.surah + ":" + w.ayah;
-      let cls = "word";
+      let cls = "word ayah-mark";
       if (isJ) cls += " jalalah";
       const style = isQcf ? "font-family:'" + fontName + "','Amiri',serif;" : "";
       html += '<span class="' + cls + '" style="' + style + '" ' +
@@ -1594,8 +1594,9 @@ const Reader = {
     box.innerHTML = "";
     box.appendChild(frag);
 
-    // Apply marks
+    // Apply word marks and the persisted lesson boundaries after every page render.
     this.applyMarksToSheet(side);
+    this.applyLessonBoundariesToSheet(side);
 
     const pre = side.toLowerCase();
     const sLbl = document.getElementById(pre + "SurahLbl");
@@ -1630,6 +1631,25 @@ const Reader = {
       else if (type === 'tajweed') el.classList.add('mark-tajweed');
       else if (type === 'highlight') el.style.background = 'rgba(244,196,48,0.5)';
     });
+  },
+
+  applyLessonBoundariesToSheet(side) {
+    const box = document.getElementById("lines" + side);
+    if (!box) return;
+    box.querySelectorAll(".ayah-mark").forEach(el => el.classList.remove("lesson-start", "lesson-end"));
+    const markAyah = (surahName, ayah, className) => {
+      const surahNumber = SURAH_NAMES.indexOf(String(surahName || ""));
+      const ayahNumber = Number(ayah);
+      if (surahNumber < 1 || ayahNumber < 1) return;
+      const key = surahNumber + ":" + ayahNumber;
+      box.querySelectorAll('.ayah-mark[data-verse="' + key + '"]').forEach(el => el.classList.add(className));
+    };
+    const active = Lesson.active();
+    if (active && active.studentId === State.currentStudentId && active.mushafId === State.currentMushaf) {
+      markAyah(active.fromSurah, active.fromAyah, "lesson-start");
+      if (active.toSurah && active.toAyah) markAyah(active.toSurah, active.toAyah, "lesson-end");
+    }
+    if (State.lastBoundary) markAyah(State.lastBoundary.surah, State.lastBoundary.ayah, "lesson-end");
   },
 
   patchWord(wordId) {
