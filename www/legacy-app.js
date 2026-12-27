@@ -432,12 +432,13 @@ const I18n = {
   },
   language() { return State.settings?.language || "en"; },
   translate(value, lang=this.language()) {
-    if (!value || lang === "en") return value;
+    if (!value) return value;
     const trimmed = value.trim();
     for (const dict of Object.values(this.dictionaries)) {
       const english = Object.keys(dict).find(key => dict[key] === trimmed);
-      if (english) return dict[english];
+      if (english) return lang === "en" ? value.replace(trimmed, english) : value.replace(trimmed, dict[english]);
     }
+    if (lang === "en") return value;
     const dict = this.dictionaries[lang] || {};
     const translated = dict[trimmed];
     if (!translated) return value;
