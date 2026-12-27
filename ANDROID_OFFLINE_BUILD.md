@@ -1,82 +1,61 @@
-# Al-Halaqah — Offline-first Android preparation
+# Al-Halaqah — Android APK build and offline status
 
-This folder contains the original website source from the supplied ZIP, plus an Android/Capacitor wrapper configuration and changes to prepare the 604 page-specific QPC fonts automatically.
+## Build source
 
-## Important status
+The Android app is built from the original application in `www/index.html` using Capacitor 6. The CI workflow creates the Android project, adds the native plugins used by the app, packages the local web assets, and builds a signed release APK.
 
-This is an **Android-ready source package**, not a compiled or device-tested APK. The current environment does not contain the Android SDK/Gradle Android build toolchain and cannot access the external Quran font host to retrieve all 604 font binaries. Do not treat this package as a finished APK.
+- App ID: `com.alhalaqah.hifz`
+- Current CI release version: `3.1.0` (versionCode 8)
+- Minimum Android SDK: API 24 (Android 7.0)
+- Java: 17
+- Node.js: 20
 
-## What has been changed
+## Quran data and fonts
 
-- The website files are placed in `www/` so Capacitor can package them into the APK.
-- Capacitor is configured with a local `webDir`; no remote `server.url` is configured. This is essential: the app starts from packaged local assets rather than depending on the Vercel website.
-- Android native builds skip PWA service-worker registration; the HTML, CSV datasets, SVG icon and bundled Indo-Pak font ship inside the APK.
-- The manual **Download All Fonts** button has been removed.
-- The app now automatically prepares the 604 QPC page fonts on first online launch, reports progress, stores each font in IndexedDB, and retries missing fonts on a later online launch.
-- Once the font counter reaches **604 / 604**, all 604 page-specific fonts have been stored on that device and the page fonts can be used offline.
+The repository already contains the Quran CSV data and the complete QCF V1 page-font set under `www/fonts/qcf-v1/`.
 
-## A required first-run step
+- Madani layout: `www/qpcv1-35.csv`
+- Indo-Pak layout: `www/indpak-20.csv`
+- Word registry: `www/word.csv`
+- QCF V1 fonts: `p1.woff2` through `p604.woff2`
+- Indo-Pak font: `www/DigitalKhattIndoPak.otf`
 
-Install and open the app while connected to the internet. Keep the app open until the page-font counter reaches **604 / 604**. The 604 page fonts are hosted externally and were not present in the supplied ZIP, so they cannot honestly be described as pre-bundled into this APK source package. The current implementation downloads them automatically on first run and stores them locally. If the connection drops or a font request fails, reopen the app online to retry. Do not switch to offline mode until the counter is 604 / 604.
+The build workflow verifies all 604 QCF font files before compiling. They are packaged as local app assets; no separate font ZIP upload or first-run font download should be required for these bundled files.
 
-The supplied ZIP contains `DigitalKhattIndoPak.otf`, but it does **not** contain `DigitalKhattQuranic.otf`, although the HTML references that filename. The app's QPC per-page font fallback may therefore use the system/Amiri fallback until all QPC page fonts have been prepared. A licensed/correct copy of that missing font should be added if the original app owner has it.
+## Native Android integrations
 
-## Build the Android APK
+The release workflow generates and registers native Capacitor plugins for:
+- Immersive full-screen mode.
+- Persistent backup to a user-selected Android document folder, including student photos.
+- Native PDF report generation.
 
-Requirements:
-- Node.js 22+
-- JDK 21
-- Android Studio with Android SDK Platform 35 and Build Tools installed
-- An Android 9/10 tablet for final testing
+The user must grant folder access before permanent external backups can be written. The app's IndexedDB data remains local to the app installation; clearing app data or uninstalling can remove it. Keep external backups and test restore before relying on them.
 
-From this folder:
+## Build and download
 
-```bash
-npm install
-npx cap add android
-npx cap sync android
-npx cap open android
-```
+Open GitHub Actions and run **Build Hifz Track V3 Lite APK**, or push to `main` / `fix/word-mark-persistence-apk`.
 
-In Android Studio:
-1. Let Gradle sync.
-2. Ensure the app's `minSdk` is at least 24 (Android 7+; Android 9/10 are supported).
-3. Build > Build Bundle(s) / APK(s) > Build APK(s).
-4. Install the generated debug APK on the tablet for testing.
+The workflow:
+1. Verifies required source files and all 604 fonts.
+2. Checks the actual `www/index.html` inline application JavaScript syntax.
+3. Generates and syncs the Capacitor Android project.
+4. Adds native integrations and verifies launcher icons and app identity.
+5. Builds the release APK using the configured permanent signing key.
+6. Verifies package ID, version, embedded icon and signing-certificate fingerprint.
+7. Uploads `Hifz-Track-v3-Lite-v3.1.0.apk` as a workflow artifact.
 
-For a command-line debug build after Android Studio/SDK setup:
+Use the artifact from the successful **Build Hifz Track V3 Lite APK** run. Do not install an APK from the separate minimal/debug workflow; that workflow was removed because it did not include all custom native integrations.
 
-```bash
-cd android
-./gradlew assembleDebug
-```
+## Offline limitations and required device tests
 
-Expected output:
+- The 604 QCF page fonts and Quran CSV datasets are packaged locally.
+- Google Fonts CSS remains an online preference; system fallbacks are used when unavailable.
+- Recitation MP3 audio is not included as a complete offline audio library. Audio playback/download behavior must be tested with the actual network and local audio files.
+- Test student records, lessons, marks, pencil drawings, backup and restore, and PDF saving on the target tablet.
+- Test page rendering in both Madani and Indo-Pak modes, including representative pages throughout the Mushaf.
+- Test airplane mode after a cold app restart.
+- Test the generated APK on the target Android 7/9/10 device before classroom use. CI success proves source checks and compilation, not physical-device behavior.
 
-`android/app/build/outputs/apk/debug/app-debug.apk`
+## Release signing
 
-## Testing checklist before relying on it offline
-
-1. Install while online and wait for 604 / 604 page fonts.
-2. Open all 604 Madani pages and verify the exact page glyphs/line layout.
-3. Open Indo-Pak pages and verify the bundled Indo-Pak font.
-4. Add/edit students, marks, lessons, assignments and drawings; force-close and reopen; verify IndexedDB persistence.
-5. Generate and save a PDF report.
-6. Export a JSON backup, clear app data on a test device, then import/restore.
-7. Test every audio recitation path offline. Audio is not currently bundled in the supplied source; remote audio may remain unavailable offline unless played files are cached or audio is separately downloaded.
-8. Test every user-facing download/save action on Android 9 and 10. Browser blob downloads and native Android Downloads-folder integration require device testing and may need a dedicated native bridge; they are not certified by this source-only preparation.
-9. Enable airplane mode, force-stop the app, relaunch, and repeat the tests.
-
-## Offline limitations that must be addressed/verified
-
-- The 604 QPC page fonts are **automatically downloaded**, not embedded in the APK. This avoids a manual button but requires one complete online preparation run per installation.
-- Google Fonts CSS in the original HTML remains an online dependency for preferred UI typefaces; system fallbacks will render the UI offline, but exact typography may differ until these fonts are bundled locally.
-- Recitation audio is not included in the provided ZIP. Full offline audio requires an explicit audio package/cache strategy and sufficient storage.
-- PDF/export/download functionality must be tested in the native Android WebView; the original source was designed as a PWA and does not include a verified native Android Downloads bridge.
-- Local browser storage (IndexedDB) is device-local. Uninstalling the app or clearing its storage can erase records; export backups regularly.
-
-## References
-
-- Capacitor Android support and setup: https://capacitorjs.com/docs/android
-- Android WebView local asset loading: https://developer.android.com/develop/ui/views/layout/webapps/load-local-content
-- Android DownloadManager: https://developer.android.com/reference/android/app/DownloadManager
+The release APK is signed using the permanent Hifz Track keystore configured in GitHub Actions secrets. The workflow checks the certificate fingerprint before uploading. Preserve that signing key for all future updates; a different key will prevent Android from installing an update over the existing app.
