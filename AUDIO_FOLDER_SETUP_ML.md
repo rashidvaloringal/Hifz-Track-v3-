@@ -26,3 +26,10 @@ MP3 ഫയലുകൾ `HifzTrack/Audio`-യുടെ നേരിട്ടു�
 ## ശ്രദ്ധിക്കേണ്ടത്
 - MP3 ഫയലുകൾ APK-യിൽ ഉൾപ്പെടുത്തിയിട്ടില്ല; നിങ്ങൾ തന്നെ Audio ഫോൾഡറിലേക്ക് പകർത്തണം.
 - SAF folder picker, SD card provider, playback, uninstall/reinstall restore എന്നിവ target Android ഉപകരണത്തിൽ പരീക്ഷിക്കണം.
+
+
+## Lesson boundary indicators
+പാഠത്തിന്റെ ആരംഭ ആയത്തിൽ പച്ച `(` അടയാളവും അവസാന ആയത്തിൽ ചുവപ്പ് `)` അടയാളവും വായനാ സ്ക്രീനിൽ കാണിക്കും. ഈ അടയാളങ്ങൾ visual overlay മാത്രമാണ്; ഖുർആൻ വാചകത്തിൽ മാറ്റം വരുത്തുന്നില്ല.
+
+## Build note
+Android APK workflow `native-android/java/com/alhalaqah/hifz/PersistentDataPlugin.java` എന്ന reviewed source തന്നെയാണ് ഉപയോഗിക്കുന്നത്. Build വിജയിച്ചാലും യഥാർത്ഥ ഉപകരണത്തിൽ SAF folder access, MP3 playback, backup/restore എന്നിവ പ്രത്യേകം പരിശോധിക്കണം.
