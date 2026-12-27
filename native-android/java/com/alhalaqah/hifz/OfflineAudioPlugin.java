@@ -67,10 +67,19 @@ public class OfflineAudioPlugin extends Plugin {
         String raw = call.getString("uri", "");
         if (raw == null || raw.isEmpty()) { call.reject("Audio folder URI is missing."); return; }
         try {
-            Uri treeUri = Uri.parse(raw);
-            // The app already holds a persisted tree grant for the HifzTrack parent;
-            // this child tree URI is covered by that parent grant.
-            getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_TREE_URI, raw).apply();
+            Uri selectedUri = Uri.parse(raw);
+            // Normalize both document URIs and tree URIs to a tree URI for the
+            // selected Audio directory. SAF child queries require this form.
+            String documentId = DocumentsContract.isDocumentUri(getContext(), selectedUri)
+                    ? DocumentsContract.getDocumentId(selectedUri)
+                    : DocumentsContract.getTreeDocumentId(selectedUri);
+            Uri audioTreeUri = DocumentsContract.buildTreeDocumentUri(selectedUri.getAuthority(), documentId);
+            getContext().getContentResolver().takePersistableUriPermission(
+                    Uri.parse(getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                            .getString(KEY_TREE_URI, raw)),
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit().putString(KEY_TREE_URI, audioTreeUri.toString()).apply();
             JSObject out = new JSObject(); out.put("configured", true); call.resolve(out);
         } catch (Exception e) { call.reject("Could not configure the HifzTrack Audio folder: " + e.getMessage(), e); }
     }
