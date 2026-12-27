@@ -180,7 +180,7 @@ jobs:
           if marker not in s:
               raise SystemExit("Immersive plugin registration not found")
           if "PersistentDataPlugin.class" not in s:
-              s = s.replace(marker, marker + "\\n        registerPlugin(PersistentDataPlugin.class);")
+              s = s.replace(marker, marker + "\n        registerPlugin(PersistentDataPlugin.class);")
           p.write_text(s)
           print("PersistentDataPlugin copied from the reviewed native source and registered.")
           PY
