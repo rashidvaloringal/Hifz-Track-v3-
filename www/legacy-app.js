@@ -1422,6 +1422,7 @@ const AudioPlayer = {
       btn.title = enabled ? "Audio ON — tap an ayah to play" : "Audio OFF";
     }
   }
+};
 
 /* ===== Ayah Action ===== */
 const AyahAction = {
