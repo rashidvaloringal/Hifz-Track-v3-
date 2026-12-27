@@ -14,7 +14,8 @@ The new branch starts from `integration-mainline` and retains its existing `www/
 
 ## Offline details
 - QCF page fonts load from local `www/fonts/qcf-v1`; the Quran font CDN fallback was removed.
-- Audio MP3s are not bundled. User must select a folder containing files named `001001.mp3` or `001.mp3` etc. The current plugin scans direct children only.
+- Audio MP3s are not bundled. User copies files directly into `HifzTrack/Audio`. The plugin scans direct children only and supports generic names such as `001001.mp3` or `001.mp3`, plus reciter-prefixed names such as `Alafasy_128kbps_001001.mp3`.
+- The selected reciter-prefixed per-ayah file is preferred; a generic file is the fallback. The bundled timing database is Alafasy-specific, so other reciters should use per-ayah files for accurate ayah boundaries.
 - There is no online audio fallback in the native playback path. Missing local files are reported to the user.
 - Font packages imported by the Vite app are bundled into the local build. Any runtime data synchronization remains an explicit online operation; it is not an audio fallback.
 - `www/mishari_alafasy_sura.db` is packaged as an Android asset and used by the native audio plugin for per-ayah seeking in surah MP3 files. If a timing row for the final ayah has no following row, playback naturally ends at the MP3 duration.
