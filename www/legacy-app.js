@@ -1369,8 +1369,33 @@ const AudioPlayer = {
   el: null,
   native() { return window.Capacitor?.Plugins?.OfflineAudio || null; },
   async chooseOfflineFolder() {
-    await PersistentData.chooseFolder();
-    await this.refreshOfflineStatus();
+    const storage = PersistentData.plugin();
+    if (!storage) { U.toast("ഈ സൗകര്യം Android ആപ്പിൽ ലഭ്യമാണ്."); return; }
+    const ready = await PersistentData.chooseFolder();
+    if (ready) {
+      await this.refreshOfflineStatus();
+      return;
+    }
+    const status = document.getElementById("offlineAudioStatus");
+    if (status) status.textContent = "HifzTrack/Audio സ്വയം സൃഷ്ടിക്കാൻ കഴിയാത്ത പക്ഷം താഴെയുള്ള ‘Choose Audio folder’ ഉപയോഗിക്കുക.";
+    U.toast("HifzTrack/Audio സജ്ജീകരിച്ചിട്ടില്ല. ആവശ്യമെങ്കിൽ Audio ഫോൾഡർ നേരിട്ട് തിരഞ്ഞെടുക്കുക.");
+  },
+  async chooseDirectFolder() {
+    const plugin = this.native();
+    if (!plugin || typeof plugin.chooseFolder !== "function") {
+      U.toast("Direct folder selection is available in the updated Android APK.");
+      return;
+    }
+    try {
+      const result = await plugin.chooseFolder();
+      if (!result?.selected) return;
+      await this.refreshOfflineStatus();
+      U.toast("തിരഞ്ഞെടുത്ത Audio ഫോൾഡർ സജ്ജീകരിച്ചു.");
+    } catch (e) {
+      const status = document.getElementById("offlineAudioStatus");
+      if (status) status.textContent = "Audio folder access failed: " + (e.message || e);
+      U.toast("Audio ഫോൾഡർ തിരഞ്ഞെടുക്കാൻ കഴിഞ്ഞില്ല: " + (e.message || e));
+    }
   },
   async refreshOfflineStatus() {
     const plugin = this.native();
