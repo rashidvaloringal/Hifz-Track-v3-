@@ -63,20 +63,47 @@ public class OfflineAudioPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void chooseFolder(PluginCall call) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(call, intent, "audioFolderResult");
+    }
+
+    @ActivityCallback
+    private void audioFolderResult(PluginCall call, androidx.activity.result.ActivityResult result) {
+        if (result == null || result.getResultCode() != android.app.Activity.RESULT_OK
+                || result.getData() == null || result.getData().getData() == null) {
+            JSObject out = new JSObject(); out.put("selected", false); call.resolve(out); return;
+        }
+        Uri selected = result.getData().getData();
+        int flags = result.getData().getFlags()
+                & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        try {
+            getContext().getContentResolver().takePersistableUriPermission(selected, flags);
+            setFolderUri(selected);
+            JSObject out = new JSObject(); out.put("selected", true); out.put("configured", true);
+            out.put("uri", selected.toString()); call.resolve(out);
+        } catch (Exception e) {
+            call.reject("Could not use the selected Audio folder: " + e.getMessage(), e);
+        }
+    }
+
+    private Uri setFolderUri(Uri selectedUri) {
+        String documentId = DocumentsContract.isDocumentUri(getContext(), selectedUri)
+                ? DocumentsContract.getDocumentId(selectedUri)
+                : DocumentsContract.getTreeDocumentId(selectedUri);
+        Uri audioTreeUri = DocumentsContract.buildTreeDocumentUri(selectedUri.getAuthority(), documentId);
+        getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putString(KEY_TREE_URI, audioTreeUri.toString()).apply();
+        return audioTreeUri;
+    }
+
+    @PluginMethod
     public void setFolder(PluginCall call) {
-        String raw = call.getString("uri", "");
+        String raw = call.getString("uri");
         if (raw == null || raw.isEmpty()) { call.reject("Audio folder URI is missing."); return; }
         try {
-            Uri selectedUri = Uri.parse(raw);
-            // Normalize both document URIs and tree URIs to a tree URI for the
-            // selected Audio directory. SAF child queries require this form.
-            String documentId = DocumentsContract.isDocumentUri(getContext(), selectedUri)
-                    ? DocumentsContract.getDocumentId(selectedUri)
-                    : DocumentsContract.getTreeDocumentId(selectedUri);
-            Uri audioTreeUri = DocumentsContract.buildTreeDocumentUri(selectedUri.getAuthority(), documentId);
-            // PersistentDataPlugin owns the persisted parent-tree grant; its prefix permission covers this child folder.
-            getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                    .edit().putString(KEY_TREE_URI, audioTreeUri.toString()).apply();
+            setFolderUri(Uri.parse(raw));
             JSObject out = new JSObject(); out.put("configured", true); call.resolve(out);
         } catch (Exception e) { call.reject("Could not configure the HifzTrack Audio folder: " + e.getMessage(), e); }
     }
