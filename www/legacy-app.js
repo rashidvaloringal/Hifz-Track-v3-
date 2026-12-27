@@ -20,7 +20,8 @@ const DEFAULT_SETTINGS = {
     { id:"amokhta", name:"أموخته سبق", label:"Old Lesson" }
   ],
   report: { title:"HIFZ PROGRESS REPORT", dateFormat:"DD-MM-YYYY", teacherSignature:true },
-  audio: { reciter:"Alafasy_128kbps", enabled:false }
+  audio: { reciter:"Alafasy_128kbps", enabled:false },
+  optionalFeatures: { featureDistinctLessons:true, featureClassBoard:true, featureLessonBoundaries:true, featureAdvancedMarkup:true, featureReaderNav:true }
 };
 
 const State = {
@@ -476,9 +477,12 @@ const Settings = {
   render() {
     const s = State.settings;
     const $ = id => document.getElementById(id);
-    const optional = s.optionalFeatures || {};
+    const optional = { ...DEFAULT_SETTINGS.optionalFeatures, ...(s.optionalFeatures || {}) };
+    s.optionalFeatures = optional;
     ["featureDistinctLessons","featureClassBoard","featureLessonBoundaries","featureAdvancedMarkup","featureReaderNav"].forEach(id => { if ($(id)) $(id).checked = !!optional[id]; });
     document.body.classList.toggle("feature-reader-nav", !!optional.featureReaderNav);
+    document.querySelectorAll(".class-board-launch").forEach(el => { el.hidden = !optional.featureClassBoard; });
+    document.querySelectorAll(".reader-page-btn").forEach(el => { el.hidden = !optional.featureReaderNav; });
     if ($("instName")) $("instName").value = s.institution.name || "";
     if ($("instRunBy")) $("instRunBy").value = s.institution.runBy || "";
     if ($("instAddress")) $("instAddress").value = s.institution.address || "";
@@ -506,6 +510,9 @@ const Settings = {
     ids.forEach(id => { const el = document.getElementById(id); if (el) State.settings.optionalFeatures[id] = !!el.checked; });
     await this.save();
     document.body.classList.toggle("feature-reader-nav", !!State.settings.optionalFeatures.featureReaderNav);
+    document.querySelectorAll(".class-board-launch").forEach(el => { el.hidden = !State.settings.optionalFeatures.featureClassBoard; });
+    document.querySelectorAll(".reader-page-btn").forEach(el => { el.hidden = !State.settings.optionalFeatures.featureReaderNav; });
+    await Reader.render();
     U.toast("Optional features saved");
   },
   renderClassBoard() {
@@ -1672,7 +1679,8 @@ const Reader = {
       else if (type === 'highlight') el.style.background = 'rgba(244,196,48,0.5)';
     });
 
-    // Restore saved lesson boundaries whenever a page is rendered.
+    // Restore saved lesson boundaries as visual overlays only; never modify Qur'an text.
+    if (State.settings.optionalFeatures?.featureLessonBoundaries === false) return;
     const lesson = (State.lessons || [])
       .filter(l => l.studentId === State.currentStudentId && l.mushafId === State.currentMushaf)
       .sort((a,b) => String(b.startedAt || b.createdAt || '').localeCompare(String(a.startedAt || a.createdAt || '')))[0];
