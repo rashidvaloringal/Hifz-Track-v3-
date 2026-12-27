@@ -457,7 +457,10 @@ const I18n = {
     const trimmed = value.trim();
     for (const dict of Object.values(this.dictionaries)) {
       const english = Object.keys(dict).find(key => dict[key] === trimmed);
-      if (english) return lang === "en" ? value.replace(trimmed, english) : value.replace(trimmed, dict[english]);
+      if (english) {
+        const target = lang === "en" ? english : (this.dictionaries[lang]?.[english] || english);
+        return value.replace(trimmed, target);
+      }
     }
     if (lang === "en") return value;
     const dict = this.dictionaries[lang] || {};
