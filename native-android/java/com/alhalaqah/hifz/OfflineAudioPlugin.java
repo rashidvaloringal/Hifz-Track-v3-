@@ -68,8 +68,9 @@ public class OfflineAudioPlugin extends Plugin {
         if (raw == null || raw.isEmpty()) { call.reject("Audio folder URI is missing."); return; }
         try {
             Uri treeUri = Uri.parse(raw);
-            // The app already holds a persisted tree grant for the HifzTrack parent;
-            // this child tree URI is covered by that parent grant.
+            // This is the Audio directory document URI returned by PersistentData.
+            // It retains the selected HifzTrack tree context, so the existing persisted
+            // SAF grant can enumerate and read MP3 files inside Audio without another picker.
             getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_TREE_URI, raw).apply();
             JSObject out = new JSObject(); out.put("configured", true); call.resolve(out);
         } catch (Exception e) { call.reject("Could not configure the HifzTrack Audio folder: " + e.getMessage(), e); }
