@@ -626,3 +626,36 @@ body.app-fullscreen .menu { z-index:1180; }
   .sheet-body { padding:16px 13px calc(24px + env(safe-area-inset-bottom)); }
   .sheet-tab { min-height:42px; padding:9px 12px; }
 }
+
+/* Settings navigation: vertically scrollable on phones and tablets; no horizontal tab strip. */
+@media (max-width:899px) {
+  .sheet-tabs { display:flex; flex:0 0 auto; flex-direction:column; align-items:stretch; gap:5px; max-height:34dvh; overflow-x:hidden; overflow-y:auto; padding:10px 12px; border-bottom:1px solid var(--border-1); }
+  .sheet-tab { width:100%; min-height:44px; flex:0 0 auto; display:flex; align-items:center; justify-content:flex-start; text-align:left; white-space:normal; padding:11px 14px; border-radius:10px; }
+  .sheet-tab.active { box-shadow:inset 3px 0 var(--gold-500); }
+  .sheet-body { min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+}
+@media (min-width:900px) {
+  .sheet-tabs { overflow-y:auto; overflow-x:hidden; }
+}
+.settings-help { color:var(--text-2); font-size:12px; line-height:1.7; margin:4px 0 14px; }
+.language-options { display:flex; flex-direction:column; gap:8px; }
+.language-option { display:flex; align-items:center; gap:12px; padding:13px 14px; border:1px solid var(--border-2); border-radius:11px; background:var(--surface-2); cursor:pointer; }
+.language-option:has(input:checked) { border-color:var(--gold-500); background:rgba(197,160,89,.09); }
+.language-option input { width:18px; height:18px; accent-color:var(--gold-500); }
+.language-option span { display:flex; flex-direction:column; gap:3px; }
+.language-option strong { font-size:13px; color:var(--text-1); }
+.language-option small { font-size:11px; color:var(--text-3); }
+/* Arabic interface direction does not alter the Quran's own page layout. */
+html[dir="rtl"] body { direction:rtl; }
+html[dir="rtl"] .mushaf-sheet, html[dir="rtl"] .mushaf-sheet * { direction:initial; }
+.book-spread { transform-origin:right center; }
+.book-spread.page-turn-next { transform-origin:right center; }
+.book-spread.page-turn-prev { transform-origin:left center; }
+@keyframes mushafTurnNext {
+  0% { opacity:.78; transform:perspective(1200px) translateX(-18px) rotateY(-7deg); }
+  100% { opacity:1; transform:perspective(1200px) translateX(0) rotateY(0); }
+}
+@keyframes mushafTurnPrev {
+  0% { opacity:.78; transform:perspective(1200px) translateX(18px) rotateY(7deg); }
+  100% { opacity:1; transform:perspective(1200px) translateX(0) rotateY(0); }
+}
