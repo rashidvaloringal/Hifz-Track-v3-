@@ -1663,7 +1663,7 @@ const Reader = {
     words.forEach(el => {
       const wid = el.dataset.word;
       const type = markMap.get(wid);
-      el.classList.remove('mark-underline','mark-ghalat','mark-tajweed');
+      el.classList.remove('mark-underline','mark-ghalat','mark-tajweed','lesson-boundary-start','lesson-boundary-end');
       el.style.background = '';
       el.style.boxShadow = '';
       if (type === 'underline') el.classList.add('mark-underline');
@@ -1671,6 +1671,22 @@ const Reader = {
       else if (type === 'tajweed') el.classList.add('mark-tajweed');
       else if (type === 'highlight') el.style.background = 'rgba(244,196,48,0.5)';
     });
+
+    // Restore saved lesson boundaries whenever a page is rendered.
+    const lesson = (State.lessons || [])
+      .filter(l => l.studentId === State.currentStudentId && l.mushafId === State.currentMushaf)
+      .sort((a,b) => String(b.startedAt || b.createdAt || '').localeCompare(String(a.startedAt || a.createdAt || '')))[0];
+    if (lesson) {
+      const startKey = lesson.fromSurah && lesson.fromAyah
+        ? String(SURAH_NAMES.indexOf(lesson.fromSurah)) + ':' + String(lesson.fromAyah) : '';
+      const endKey = lesson.toSurah && lesson.toAyah
+        ? String(SURAH_NAMES.indexOf(lesson.toSurah)) + ':' + String(lesson.toAyah) : '';
+      const verseWords = key => key ? Array.from(box.querySelectorAll('.word[data-verse="' + key + '"]')) : [];
+      const starts = verseWords(startKey);
+      const ends = verseWords(endKey);
+      if (starts.length) starts[0].classList.add('lesson-boundary-start');
+      if (ends.length) ends[ends.length - 1].classList.add('lesson-boundary-end');
+    }
   },
 
   patchWord(wordId) {
