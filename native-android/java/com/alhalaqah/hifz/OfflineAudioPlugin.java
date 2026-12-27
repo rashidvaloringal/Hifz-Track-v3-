@@ -123,6 +123,13 @@ public class OfflineAudioPlugin extends Plugin {
                 hit = findReciterFile(treeUri, reciter, surahFile);
                 if (hit == null) hit = findChildFile(treeUri, surahFile);
                 if (hit != null) {
+                    // The bundled timing database is for Mishary Alafasy. Do not
+                    // silently apply those offsets to another reciter's surah recording.
+                    if (!"Alafasy_128kbps".equalsIgnoreCase(reciter)) {
+                        JSObject ret = new JSObject(); ret.put("played", false);
+                        ret.put("reason", "timing_not_supported");
+                        call.resolve(ret); return;
+                    }
                     isSurahFile = true;
                     seekMs = getAyahTimeMs(surah, ayah);
                     endMs = getNextAyahTimeMs(surah, ayah);
