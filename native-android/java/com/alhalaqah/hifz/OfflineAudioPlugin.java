@@ -147,6 +147,7 @@ public class OfflineAudioPlugin extends Plugin {
             player = new MediaPlayer();
             player.setAudioAttributes(new AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).setUsage(AudioAttributes.USAGE_MEDIA).build());
             player.setDataSource(pfd.getFileDescriptor());
+            final Uri audioUri = hit; // Freeze the selected SAF file for async callbacks.
             final int startMs = Math.max(0, seekMs);
             final int ayahEndMs = endMs;
             final boolean useAyahBoundary = isSurahFile;
@@ -163,7 +164,7 @@ public class OfflineAudioPlugin extends Plugin {
                         if (stopAtMs > startMs) scheduleAyahStop(preparedPlayer, stopAtMs);
                     }
                     JSObject ret = new JSObject();
-                    ret.put("played", true); ret.put("file", hit.toString()); ret.put("seekMs", startMs);
+                    ret.put("played", true); ret.put("file", audioUri.toString()); ret.put("seekMs", startMs);
                     call.resolve(ret);
                 } catch (Exception playbackError) {
                     stopPlayer();
