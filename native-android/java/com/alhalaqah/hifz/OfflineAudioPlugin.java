@@ -82,6 +82,32 @@ public class OfflineAudioPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void listAudioFiles(PluginCall call) {
+        String raw = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_TREE_URI, null);
+        if (raw == null || raw.isEmpty()) {
+            JSObject out = new JSObject(); out.put("configured", false); out.put("files", new org.json.JSONArray()); call.resolve(out); return;
+        }
+        org.json.JSONArray files = new org.json.JSONArray();
+        try {
+            Uri treeUri = Uri.parse(raw);
+            String rootId = DocumentsContract.getTreeDocumentId(treeUri);
+            String folderId = DocumentsContract.getDocumentId(treeUri);
+            Uri rootTree = DocumentsContract.buildTreeDocumentUri(treeUri.getAuthority(), rootId);
+            Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(rootTree, folderId);
+            String[] projection = { DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE };
+            try (Cursor cursor = getContext().getContentResolver().query(childrenUri, projection, null, null, DocumentsContract.Document.COLUMN_DISPLAY_NAME + " ASC")) {
+                if (cursor != null) while (cursor.moveToNext()) {
+                    String name = cursor.getString(0);
+                    if (name != null && name.toLowerCase(Locale.ROOT).endsWith(".mp3")) files.put(name);
+                }
+            }
+            JSObject out = new JSObject(); out.put("configured", true); out.put("files", files); call.resolve(out);
+        } catch (Exception e) {
+            call.reject("Could not list MP3 files in HifzTrack/Audio: " + e.getMessage(), e);
+        }
+    }
+
+    @PluginMethod
     public void stop(PluginCall call) {
         stopPlayer();
         JSObject ret = new JSObject(); ret.put("stopped", true); call.resolve(ret);
