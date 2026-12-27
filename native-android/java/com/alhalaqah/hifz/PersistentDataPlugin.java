@@ -182,8 +182,21 @@ public class PersistentDataPlugin extends Plugin {
     private Uri ensureFolder(Uri parent, String name) throws Exception {
         Uri parentDocument = asDocumentUri(parent);
         Uri existing = findChild(parentDocument, name);
-        if (existing != null) return existing;
-        Uri created = DocumentsContract.createDocument(getContext().getContentResolver(), parentDocument, DocumentsContract.Document.MIME_TYPE_DIR, name);
+        if (existing != null) {
+            String mimeType = null;
+            try (Cursor cursor = getContext().getContentResolver().query(
+                    existing, new String[]{DocumentsContract.Document.COLUMN_MIME_TYPE}, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst()) mimeType = cursor.getString(0);
+            }
+            if (!DocumentsContract.Document.MIME_TYPE_DIR.equals(mimeType)) {
+                throw new IllegalStateException(
+                    name + " already exists in the selected storage location but is not a folder. Rename or move that item, then try again.");
+            }
+            return existing;
+        }
+        Uri created = DocumentsContract.createDocument(
+            getContext().getContentResolver(), parentDocument,
+            DocumentsContract.Document.MIME_TYPE_DIR, name);
         if (created == null) throw new IllegalStateException("Could not create folder " + name);
         return created;
     }
