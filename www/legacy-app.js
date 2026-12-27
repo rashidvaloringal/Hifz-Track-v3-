@@ -1351,13 +1351,16 @@ const AudioPlayer = {
     if (plugin) {
       try {
         const status = await plugin.getStatus();
-        if (status?.configured) {
-          const result = await plugin.playAyah({ surah, ayah, reciter:State.settings.audio?.reciter || "Alafasy_128kbps" });
-          if (result?.played) return;
-          if (result?.reason === "not_found") U.toast("This ayah's MP3 was not found in HifzTrack/Audio.");
-          else if (result?.reason === "timing_not_found") U.toast("ഈ സൂറത്തിന്റെ MP3-യ്ക്ക് ആയത്ത് timing ലഭ്യമല്ല.");
-          else if (result?.reason && result.reason !== "no_folder") U.toast("Audio playback failed: " + result.reason);
+        if (!status?.configured) {
+          U.toast("ആദ്യം Settings → Data വഴി HifzTrack ഫോൾഡർ സജ്ജീകരിക്കുക.");
+          return;
         }
+        const result = await plugin.playAyah({ surah, ayah, reciter:State.settings.audio?.reciter || "Alafasy_128kbps" });
+        if (result?.played) return;
+        if (result?.reason === "not_found") U.toast("ഈ ആയത്തിന്റെ MP3 HifzTrack/Audio-ൽ ലഭ്യമല്ല.");
+        else if (result?.reason === "timing_not_found") U.toast("ഈ ആയത്തിന് ആവശ്യമായ timing ഡാറ്റ ലഭ്യമല്ല.");
+        else if (result?.reason === "timing_not_supported") U.toast("ഈ reciter-ന്റെ സൂറത്ത് MP3-യ്ക്ക് timing ലഭ്യമല്ല; per-ayah MP3 ഉപയോഗിക്കുക.");
+        else if (result?.reason && result.reason !== "no_folder") U.toast("Audio playback failed: " + result.reason);
       } catch (e) { console.warn("Native offline audio unavailable", e); }
     }
     U.toast("ഈ ആയത്തിന്റെ MP3 HifzTrack/Audio ഫോൾഡറിൽ ലഭ്യമല്ല.");
