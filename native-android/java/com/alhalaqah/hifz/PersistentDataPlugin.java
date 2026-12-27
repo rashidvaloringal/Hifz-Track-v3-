@@ -59,7 +59,7 @@ public class PersistentDataPlugin extends Plugin {
             ensureFolder(root, "Database");
             getContext().getSharedPreferences(PREFS, 0).edit().putString(TREE, root.toString()).apply();
             JSObject out = new JSObject();
-            out.put("selected", true); out.put("uri", root.toString()); out.put("audioUri", audio.toString());
+            out.put("selected", true); out.put("uri", root.toString()); out.put("audioUri", asTreeUri(audio).toString());
             out.put("foldersCreated", true); call.resolve(out);
         } catch (Exception e) { call.reject("Could not create HifzTrack folders: " + e.getMessage(), e); }
     }
@@ -139,7 +139,7 @@ public class PersistentDataPlugin extends Plugin {
                 ensureFolder(root, "Database");
                 out.put("configured", true);
                 out.put("rootUri", root.toString());
-                out.put("audioUri", audio.toString());
+                out.put("audioUri", asTreeUri(audio).toString());
                 out.put("foldersCreated", true);
             } else {
                 out.put("configured", false); out.put("rootUri", ""); out.put("audioUri", "");
