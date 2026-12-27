@@ -1339,9 +1339,17 @@ const AudioPlayer = {
       const root = storage ? await storage.getStatus() : null;
       if (root?.configured && root.audioUri) await plugin.setFolder({ uri:root.audioUri });
       const result = await plugin.getStatus();
-      if (status) status.textContent = result?.configured
-        ? "HifzTrack/Audio is ready. Copy MP3 files directly into this folder."
-        : "Set up the HifzTrack storage folder in Data settings first.";
+      if (result?.configured && typeof plugin.listAudioFiles === "function") {
+        const listing = await plugin.listAudioFiles();
+        const names = Array.isArray(listing?.files) ? listing.files : [];
+        if (status) status.textContent = names.length
+          ? "HifzTrack/Audio ready · " + names.length + " MP3 file(s): " + names.slice(0, 8).join(", ") + (names.length > 8 ? " …" : "")
+          : "HifzTrack/Audio is ready, but no MP3 files were found. Copy files such as 001.mp3 into this folder.";
+      } else if (status) {
+        status.textContent = result?.configured
+          ? "HifzTrack/Audio is ready. Copy MP3 files directly into this folder."
+          : "Set up the HifzTrack storage folder in Data settings first.";
+      }
     } catch (e) { if (status) status.textContent = "Offline audio status unavailable."; }
   },
   async play(verseKey) {
