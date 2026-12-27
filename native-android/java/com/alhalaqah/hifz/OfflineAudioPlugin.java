@@ -37,34 +37,6 @@ public class OfflineAudioPlugin extends Plugin {
     @PluginMethod
     public void chooseFolder(PluginCall call) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-        intent.addFlags(Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
-        startActivityForResult(call, intent, "onFolderPicked");
-    }
-
-    @ActivityCallback
-    private void onFolderPicked(PluginCall call, androidx.activity.result.ActivityResult result) {
-        if (call == null) return;
-        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
-            JSObject ret = new JSObject(); ret.put("selected", false); call.resolve(ret); return;
-        }
-        Uri treeUri = result.getData().getData();
-        int takeFlags = result.getData().getFlags()
-                & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        try {
-            getContext().getContentResolver().takePersistableUriPermission(treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        } catch (Exception ignored) {
-            try { getContext().getContentResolver().takePersistableUriPermission(treeUri, takeFlags); }
-            catch (Exception ignored2) {}
-        }
-        SharedPreferences prefs = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        prefs.edit().putString(KEY_TREE_URI, treeUri.toString()).apply();
-        JSObject ret = new JSObject(); ret.put("selected", true); ret.put("uri", treeUri.toString()); call.resolve(ret);
-    }
-
-    @PluginMethod
-    public void chooseFolder(PluginCall call) {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         startActivityForResult(call, intent, "audioFolderResult");
     }
