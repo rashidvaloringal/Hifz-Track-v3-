@@ -1686,33 +1686,35 @@ const Reader = {
   applyLessonBoundariesToSheet(side) {
     const box = document.getElementById("lines" + side);
     if (!box) return;
-    // Lesson boundaries belong on the Mushaf ayah-number ornament only.
-    // Never style Quran words themselves: normal marking and selection stay clear.
-    box.querySelectorAll(".ayah-number-marker").forEach(el =>
-      el.classList.remove("lesson-start-marker", "lesson-end-marker")
+    // Mark the first/last Quran word of the selected ayah. CSS draws
+    // non-layout red square brackets beside the words, never on the ayah number.
+    box.querySelectorAll(".lesson-start-edge, .lesson-end-edge").forEach(el =>
+      el.classList.remove("lesson-start-edge", "lesson-end-edge")
     );
-    const markAyah = (surahName, ayah, className) => {
+    const markAyah = (surahName, ayah, edgeClass) => {
       const surahNumber = SURAH_NAMES.indexOf(String(surahName || ""));
       const ayahNumber = Number(ayah);
       if (surahNumber < 1 || ayahNumber < 1) return;
       const key = surahNumber + ":" + ayahNumber;
-      const marker = box.querySelector('.ayah-number-marker[data-verse="' + key + '"]');
-      if (marker) marker.classList.add(className);
+      const words = Array.from(box.querySelectorAll('.word[data-verse="' + key + '"]'));
+      if (!words.length) return;
+      const target = edgeClass === "lesson-start-edge" ? words[0] : words[words.length - 1];
+      target.classList.add(edgeClass);
     };
     const active = Lesson.active();
     if (active && active.studentId === State.currentStudentId && active.mushafId === State.currentMushaf) {
-      markAyah(active.fromSurah, active.fromAyah, "lesson-start-marker");
-      if (active.toSurah && active.toAyah) markAyah(active.toSurah, active.toAyah, "lesson-end-marker");
+      markAyah(active.fromSurah, active.fromAyah, "lesson-start-edge");
+      if (active.toSurah && active.toAyah) markAyah(active.toSurah, active.toAyah, "lesson-end-edge");
     } else {
       const completed = State.lessons
         .filter(l => l.studentId === State.currentStudentId && l.mushafId === State.currentMushaf && (l.lessonDate || l.endedDate) === State.selectedLessonDate && l.endedAt)
         .sort((a, b) => String(b.endedAt).localeCompare(String(a.endedAt)))[0];
       if (completed) {
-        markAyah(completed.fromSurah, completed.fromAyah, "lesson-start-marker");
-        markAyah(completed.toSurah, completed.toAyah, "lesson-end-marker");
+        markAyah(completed.fromSurah, completed.fromAyah, "lesson-start-edge");
+        markAyah(completed.toSurah, completed.toAyah, "lesson-end-edge");
       }
     }
-    if (State.lastBoundary) markAyah(State.lastBoundary.surah, State.lastBoundary.ayah, "lesson-end-marker");
+    if (State.lastBoundary) markAyah(State.lastBoundary.surah, State.lastBoundary.ayah, "lesson-end-edge");
   },
 
   patchWord(wordId) {
