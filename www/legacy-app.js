@@ -669,6 +669,9 @@ const Students = {
     const saved = localStorage.getItem("alh_student");
     if (saved && State.students.some(s => s.id === saved)) State.currentStudentId = saved;
     else if (State.students.length) State.currentStudentId = State.students[0].id;
+    // Restore saved word marks for the automatically selected student on app startup.
+    // Without this load, marks appear only after the student is manually re-selected.
+    await Marks.load();
     this.renderList();
     this.updateBadge();
     Menus.updateStudentPill();
