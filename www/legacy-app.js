@@ -1358,7 +1358,7 @@ const AudioPlayer = {
   async refreshOfflineStatus() {
     const plugin = this.native();
     const status = document.getElementById("offlineAudioStatus");
-    if (!plugin) { if (status) status.textContent = "Available in the Android APK."; return; }
+    if (!plugin) { if (status) status.textContent = "Offline playback is available in the Android APK."; return; }
     try {
       const storage = PersistentData.plugin();
       const root = storage ? await storage.getStatus() : null;
@@ -1369,41 +1369,59 @@ const AudioPlayer = {
         : "Set up the HifzTrack storage folder in Data settings first.";
     } catch (e) { if (status) status.textContent = "Offline audio status unavailable."; }
   },
-  async play(verseKey) {
+  async play(verseKey, force = false) {
+    if (!force && !State.settings.audio?.enabled) return false;
     const [surah, ayah] = String(verseKey).split(":").map(Number);
-    if (!surah || !ayah) return;
+    if (!surah || !ayah) return false;
     const plugin = this.native();
-    if (plugin) {
-      try {
-        const status = await plugin.getStatus();
-        if (!status?.configured) {
-          U.toast("ആദ്യം Settings → Data വഴി HifzTrack ഫോൾഡർ സജ്ജീകരിക്കുക.");
-          return;
-        }
-        const result = await plugin.playAyah({ surah, ayah, reciter:State.settings.audio?.reciter || "Alafasy_128kbps" });
-        if (result?.played) return;
-        if (result?.reason === "not_found") U.toast("ഈ ആയത്തിന്റെ MP3 HifzTrack/Audio-ൽ ലഭ്യമല്ല.");
-        else if (result?.reason === "timing_not_found") U.toast("ഈ ആയത്തിന് ആവശ്യമായ timing ഡാറ്റ ലഭ്യമല്ല.");
-        else if (result?.reason === "timing_not_supported") U.toast("ഈ reciter-ന്റെ സൂറത്ത് MP3-യ്ക്ക് timing ലഭ്യമല്ല; per-ayah MP3 ഉപയോഗിക്കുക.");
-        else if (result?.reason && result.reason !== "no_folder") U.toast("Audio playback failed: " + result.reason);
-      } catch (e) { console.warn("Native offline audio unavailable", e); }
+    if (!plugin) { U.toast("Offline audio playback is available in the Android APK."); return false; }
+    try {
+      const status = await plugin.getStatus();
+      if (!status?.configured) {
+        U.toast("ആദ്യം Settings → Data വഴി HifzTrack ഫോൾഡർ സജ്ജീകരിക്കുക.");
+        return false;
+      }
+      const result = await plugin.playAyah({ surah, ayah, reciter:State.settings.audio?.reciter || "Alafasy_128kbps" });
+      if (result?.played) return true;
+      if (result?.reason === "not_found") U.toast("ഈ ആയത്തിന്റെ MP3 HifzTrack/Audio-ൽ ലഭ്യമല്ല.");
+      else if (result?.reason === "timing_not_found") U.toast("ഈ ആയത്തിന് ആവശ്യമായ timing ഡാറ്റ ലഭ്യമല്ല.");
+      else if (result?.reason === "timing_not_supported") U.toast("ഈ reciter-ന്റെ സൂറത്ത് MP3-യ്ക്ക് timing ലഭ്യമല്ല; per-ayah MP3 ഉപയോഗിക്കുക.");
+      else if (result?.reason === "no_folder") U.toast("ആദ്യം Settings → Data വഴി HifzTrack ഫോൾഡർ സജ്ജീകരിക്കുക.");
+      else U.toast("Audio playback failed: " + (result?.reason || "unknown error"));
+      return false;
+    } catch (e) {
+      console.warn("Native offline audio unavailable", e);
+      U.toast("ഓഡിയോ പ്ലേ ചെയ്യാനായില്ല. Audio ഫോൾഡറിന്റെ അനുമതിയും MP3 ഫയലും പരിശോധിക്കുക.");
+      return false;
     }
-    U.toast("ഈ ആയത്തിന്റെ MP3 HifzTrack/Audio ഫോൾഡറിൽ ലഭ്യമല്ല.");
   },
-  toggle() {
-    State.settings.audio.enabled = !State.settings.audio.enabled;
-    Settings.save();
+  async toggle() {
+    const next = !State.settings.audio.enabled;
+    State.settings.audio.enabled = next;
     this.syncUI();
-    U.toast("Audio " + (State.settings.audio.enabled ? "ON" : "OFF"));
+    try {
+      await Settings.save();
+      if (!next) {
+        const plugin = this.native();
+        if (plugin) await plugin.stop();
+      }
+      U.toast("Audio " + (next ? "ON — ആയത്തിൽ സ്പർശിക്കുമ്പോൾ പ്ലേ ചെയ്യും" : "OFF"));
+    } catch (e) {
+      State.settings.audio.enabled = !next;
+      this.syncUI();
+      U.toast("Audio setting save ചെയ്യാനായില്ല.");
+    }
   },
   syncUI() {
+    const enabled = !!State.settings.audio?.enabled;
     const btn = document.getElementById("audioBtn");
     if (btn) {
-      btn.textContent = State.settings.audio.enabled ? "🔊" : "🔇";
-      btn.classList.toggle("audio-on", State.settings.audio.enabled);
+      btn.textContent = enabled ? "🔊" : "🔇";
+      btn.classList.toggle("audio-on", enabled);
+      btn.setAttribute("aria-pressed", enabled ? "true" : "false");
+      btn.title = enabled ? "Audio ON — tap an ayah to play" : "Audio OFF";
     }
   }
-};
 
 /* ===== Ayah Action ===== */
 const AyahAction = {
@@ -1419,7 +1437,7 @@ const AyahAction = {
     Menus.positionAt(m, el, "left");
   },
   close() { document.getElementById("ayahMenu").classList.remove("open"); },
-  play() { if (this.current) AudioPlayer.play(this.current.verseKey); this.close(); },
+  play() { if (this.current) AudioPlayer.play(this.current.verseKey, true); this.close(); },
   async startFrom() {
     if (!this.current) return;
     const c = this.current;
@@ -1775,11 +1793,13 @@ const Reader = {
     const verse = el.dataset.verse;
     State.currentAyah = verse;
     const tool = State.currentTool;
+    // Audio is an independent master switch: when ON, play the touched ayah
+    // without disabling the currently selected underline/highlight/other tool.
+    if (State.settings.audio?.enabled) AudioPlayer.play(verse);
     if (tool === "underline" || tool === "ghalat" || tool === "tajweed" || tool === "highlight" || tool === "eraser") {
       await Marks.toggle(wordId, verse, Number(el.dataset.page) || State.currentPage);
       return;
     }
-    if (State.settings.audio.enabled) AudioPlayer.play(verse);
     AyahAction.open(e, el, verse);
   }
 };
