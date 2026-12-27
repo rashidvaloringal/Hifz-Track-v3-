@@ -1,4 +1,5 @@
 name: Build Hifz Track V3 Lite APK
+# Feature branch build includes the optional classroom and offline audio updates.
 
 on:
   workflow_dispatch:
