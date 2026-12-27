@@ -1477,18 +1477,24 @@ const AyahAction = {
     U.toast("Lesson start saved: " + boundary.surah + " · " + boundary.ayah);
     this.close();
   },
-  endAt() {
+  async endAt() {
     if (!this.current) return;
     const c = this.current;
-    if (!Lesson.active()) {
+    const active = Lesson.active();
+    if (!active) {
       U.toast("ആദ്യം ‘Start lesson here’ തിരഞ്ഞെടുക്കുക.");
       this.close();
       return;
     }
-    State.lastBoundary = { surah:SURAH_NAMES[c.surah], ayah:c.ayah, page:c.page };
+    const boundary = { surah:SURAH_NAMES[c.surah], ayah:c.ayah, page:c.page };
+    State.lastBoundary = boundary;
+    // Persist the selected end immediately; the confirmation dialog can still edit it.
+    await DB.put("lessons", { ...active, toSurah:boundary.surah, toAyah:boundary.ayah, toPage:boundary.page });
+    await Lesson.load();
+    if (State.quranReady) Reader.patchAll();
     document.querySelectorAll(".ayah-mark").forEach(el => el.classList.remove("lesson-end"));
     c.el.classList.add("lesson-end");
-    U.toast("End: " + SURAH_NAMES[c.surah] + " · " + c.ayah);
+    U.toast("End: " + boundary.surah + " · " + boundary.ayah);
     this.close();
     setTimeout(() => Lesson.endDialog(), 250);
   }
