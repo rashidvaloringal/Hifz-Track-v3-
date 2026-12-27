@@ -68,19 +68,31 @@ public class OfflineAudioPlugin extends Plugin {
         String raw = call.getString("uri", "");
         if (raw == null || raw.isEmpty()) { call.reject("Audio folder URI is missing."); return; }
         try {
-            Uri treeUri = Uri.parse(raw);
-            // This is the Audio directory document URI returned by PersistentData.
-            // It retains the selected HifzTrack tree context, so the existing persisted
-            // SAF grant can enumerate and read MP3 files inside Audio without another picker.
+            Uri audioDocument = Uri.parse(raw);
+            if (!isAccessibleDirectory(audioDocument)) {
+                call.reject("The HifzTrack/Audio folder is not accessible. Re-select the HifzTrack parent folder in Data settings.");
+                return;
+            }
+            // The Audio document URI retains the parent SAF tree context and uses
+            // the permission already granted when the HifzTrack parent was selected.
             getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_TREE_URI, raw).apply();
-            JSObject out = new JSObject(); out.put("configured", true); call.resolve(out);
+            JSObject out = new JSObject(); out.put("configured", true); out.put("uri", raw); call.resolve(out);
         } catch (Exception e) { call.reject("Could not configure the HifzTrack Audio folder: " + e.getMessage(), e); }
     }
 
     @PluginMethod
     public void getStatus(PluginCall call) {
         String raw = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_TREE_URI, null);
-        JSObject ret = new JSObject(); ret.put("configured", raw != null && !raw.isEmpty()); ret.put("uri", raw == null ? "" : raw); call.resolve(ret);
+        boolean available = false;
+        String error = "";
+        if (raw != null && !raw.isEmpty()) {
+            try { available = isAccessibleDirectory(Uri.parse(raw)); }
+            catch (Exception e) { error = e.getMessage() == null ? "Audio folder unavailable" : e.getMessage(); }
+        }
+        JSObject ret = new JSObject();
+        ret.put("configured", available); ret.put("uri", available ? raw : "");
+        if (!available) ret.put("error", error.isEmpty() ? "Audio folder permission is unavailable" : error);
+        call.resolve(ret);
     }
 
     @PluginMethod
@@ -100,13 +112,16 @@ public class OfflineAudioPlugin extends Plugin {
         Uri treeUri = Uri.parse(rawUri);
         String ayahFile = String.format(Locale.US, "%03d%03d.mp3", surah, ayah);
         String surahFile = String.format(Locale.US, "%03d.mp3", surah);
+        String reciter = call.getString("reciter", "");
         try {
-            Uri hit = findChildFile(treeUri, ayahFile);
+            Uri hit = findReciterFile(treeUri, reciter, ayahFile);
+            if (hit == null) hit = findChildFile(treeUri, ayahFile);
             int seekMs = 0;
             int endMs = -1;
             boolean isSurahFile = false;
             if (hit == null) {
-                hit = findChildFile(treeUri, surahFile);
+                hit = findReciterFile(treeUri, reciter, surahFile);
+                if (hit == null) hit = findChildFile(treeUri, surahFile);
                 if (hit != null) {
                     isSurahFile = true;
                     seekMs = getAyahTimeMs(surah, ayah);
@@ -168,6 +183,27 @@ public class OfflineAudioPlugin extends Plugin {
         if (expected == null) return;
         try { expected.close(); } catch (Exception ignored) {}
         if (activePfd == expected) activePfd = null;
+    }
+
+    private boolean isAccessibleDirectory(Uri uri) {
+        try {
+            String documentId = DocumentsContract.isDocumentUri(getContext(), uri)
+                ? DocumentsContract.getDocumentId(uri)
+                : DocumentsContract.getTreeDocumentId(uri);
+            Uri documentUri = DocumentsContract.buildDocumentUriUsingTree(uri, documentId);
+            try (Cursor cursor = getContext().getContentResolver().query(
+                    documentUri, new String[]{DocumentsContract.Document.COLUMN_MIME_TYPE}, null, null, null)) {
+                return cursor != null && cursor.moveToFirst()
+                    && DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(0));
+            }
+        } catch (Exception e) { return false; }
+    }
+
+    private Uri findReciterFile(Uri audioDocumentUri, String reciter, String fileName) {
+        if (reciter == null || reciter.trim().isEmpty()) return null;
+        Uri match = findChildFile(audioDocumentUri, reciter.trim() + "_" + fileName);
+        if (match == null) match = findChildFile(audioDocumentUri, reciter.trim() + "-" + fileName);
+        return match;
     }
 
     private Uri findChildFile(Uri audioDocumentUri, String targetName) {
