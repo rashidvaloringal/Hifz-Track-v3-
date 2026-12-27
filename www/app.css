@@ -161,10 +161,9 @@ input, select, textarea { font:inherit; outline:none; }
 
 .ayah-mark { display:inline-block; cursor:pointer; padding:0 2px; border-radius:5px; transition:all 0.15s; font-family:'Amiri',serif; }
 .ayah-mark:hover { background:rgba(197,160,89,0.25); }
-.ayah-mark.lesson-start { background:rgba(22,163,74,0.25); box-shadow:0 0 0 1.5px var(--success); }
-.ayah-mark.lesson-end { background:rgba(220,38,38,0.25); box-shadow:0 0 0 1.5px var(--danger); }
-.ayah-mark.lesson-start-edge::before { content:"("; color:var(--success); font-weight:800; margin-inline-end:2px; }
-.ayah-mark.lesson-end-edge::after { content:")"; color:var(--danger); font-weight:800; margin-inline-start:2px; }
+.ayah-mark.lesson-start, .ayah-mark.lesson-end { background:transparent !important; box-shadow:none !important; }
+.ayah-number-marker.lesson-start-marker::before { content:"("; color:inherit; font-weight:inherit; margin-inline-end:1px; }
+.ayah-number-marker.lesson-end-marker::after { content:")"; color:inherit; font-weight:inherit; margin-inline-start:1px; }
 
 /* PENCIL CANVAS OVERLAY */
 .pencil-canvas {
