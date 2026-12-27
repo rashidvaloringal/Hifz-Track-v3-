@@ -184,11 +184,11 @@ const Ingest = {
     try {
       const response = await fetch("./word.csv");
       if (!response.ok) throw new Error("Could not load bundled ayah marker registry");
-      const lines = (await response.text()).split(/\\r?\\n/);
+      const lines = (await response.text()).split(/\r?\n/);
       const markerIds = new Set();
       for (const line of lines) {
         const row = line.trim();
-        if (!row || !/^\\d+,/.test(row)) continue;
+        if (!row || !/^\d+,/.test(row)) continue;
         const cols = row.split(",").map(x => x.trim().replace(/^[\'"]|[\'"]$/g, ""));
         if (cols[12] === "1") markerIds.add(Number(cols[3]));
       }
