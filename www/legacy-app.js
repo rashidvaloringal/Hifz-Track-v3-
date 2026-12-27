@@ -13,14 +13,15 @@ function surahAyahCount(n) { return SURAH_AYAH_COUNT[n] || 0; }
 const DEFAULT_SETTINGS = {
   institution: { name:"NOORUL HIDAYA HIFZUL QURAN COLLEGE", runBy:"Noorul Hidaya Islamic Center", address:"", phone:"", teacher:"", department:"Hifz Department" },
   reader: { defaultMushaf:"madani", defaultPage:1, fontScale:1.18, zoomScale:1 },
-  lesson: { start:"optional", end:"required" },
+  lesson: { start:"optional", end:"required", showBracketsForOtherCategories:false },
   categories: [
     { id:"sabaq", name:"سبق", label:"New Lesson" },
     { id:"juz", name:"جزء سبق", label:"Juz" },
     { id:"amokhta", name:"أموخته سبق", label:"Old Lesson" }
   ],
   report: { title:"HIFZ PROGRESS REPORT", dateFormat:"DD-MM-YYYY", teacherSignature:true },
-  audio: { reciter:"Alafasy_128kbps", enabled:false }
+  audio: { reciter:"Alafasy_128kbps", enabled:false },
+  language: "en"
 };
 
 const State = {
@@ -142,6 +143,7 @@ const Ingest = {
   async run() {
     const meta = await DB.get("meta","csv_ready");
     if (meta?.val) {
+      await this.migrateAyahMarkers();
       // Existing users must go straight to the app. Missing fonts are retried
       // quietly in the background; never hold the home screen behind a splash.
       State.quranReady = true;
@@ -177,6 +179,30 @@ const Ingest = {
       document.getElementById("splashActions").innerHTML = '<button class="btn btn-gold" onclick="location.reload()">Retry</button>';
     }
   },
+  async migrateAyahMarkers() {
+    const version = await DB.get("meta", "ayah_marker_metadata_v1");
+    if (version?.val) return;
+    try {
+      const response = await fetch("./word.csv");
+      if (!response.ok) throw new Error("Could not load bundled ayah marker registry");
+      const lines = (await response.text()).split(/\r?\n/);
+      const markerIds = new Set();
+      for (const line of lines) {
+        const row = line.trim();
+        if (!row || !/^\d+,/.test(row)) continue;
+        const cols = row.split(",").map(x => x.trim().replace(/^[\'"]|[\'"]$/g, ""));
+        if (cols[12] === "1") markerIds.add(Number(cols[3]));
+      }
+      if (!markerIds.size) throw new Error("Ayah marker records were not found");
+      const existing = await DB.all("words");
+      const updates = existing.filter(w => markerIds.has(Number(w.id)) && !w.isAyahMarker)
+        .map(w => ({ ...w, isAyahMarker:true }));
+      for (let i = 0; i < updates.length; i += 1000) await DB.putMany("words", updates.slice(i, i + 1000));
+      await DB.put("meta", { key:"ayah_marker_metadata_v1", val:true });
+    } catch (error) {
+      console.warn("Ayah marker metadata migration will retry next launch:", error);
+    }
+  },
   async layout(mushaf, url) {
     const r = await fetch(url);
     const text = await r.text();
@@ -206,7 +232,7 @@ const Ingest = {
       if (p.length < 8) continue;
       const id = Number(p[3]);
       if (!id) continue;
-      batch.push({ id, surah:Number(p[0]), ayah:Number(p[1]), uthmani:p[4]||"", indopak:p[6]||p[5]||p[4]||"", dk_indopak:p[7]||p[6]||p[4]||"", qpc_v1:p[8]||p[4]||"" });
+      batch.push({ id, surah:Number(p[0]), ayah:Number(p[1]), uthmani:p[4]||"", indopak:p[6]||p[5]||p[4]||"", dk_indopak:p[7]||p[6]||p[4]||"", qpc_v1:p[8]||p[4]||"", isAyahMarker:p[12]==="1" });
       if (batch.length >= 4000) { await DB.putMany("words", batch); done += batch.length; batch = []; onProgress?.(done/total*100); await U.sleep(); }
     }
     if (batch.length) await DB.putMany("words", batch);
@@ -381,6 +407,108 @@ const PWA = {
 };
 window.PWA = PWA;
 
+/* ===== Lightweight offline interface localization =====
+   Quran text and user-entered content are deliberately excluded. */
+const I18n = {
+  dictionaries: {
+    ml: {
+      "Settings":"ക്രമീകരണങ്ങൾ","Students":"വിദ്യാർത്ഥികൾ","Mushaf Display":"മുസ്ഹഫ് ക്രമീകരണം","Institution":"സ്ഥാപനം","Lesson Categories":"പാഠ വിഭാഗങ്ങൾ","Report Settings":"റിപ്പോർട്ട് ക്രമീകരണം","Audio Settings":"ഓഡിയോ ക്രമീകരണം","Data & Sync":"ഡാറ്റയും സിങ്കും","Language":"ഭാഷ","About Al-Halaqah":"ആപ്പിനെക്കുറിച്ച്",
+      "Student Management":"വിദ്യാർത്ഥി നിയന്ത്രണം","Add New Student":"പുതിയ വിദ്യാർത്ഥിയെ ചേർക്കുക","Institution Information":"സ്ഥാപന വിവരങ്ങൾ","Institution Name":"സ്ഥാപനത്തിന്റെ പേര്","Run By":"നടത്തുന്നത്","Address":"വിലാസം","Phone":"ഫോൺ","Teacher":"അധ്യാപകൻ","Department":"വിഭാഗം","Save Institution":"സ്ഥാപന വിവരങ്ങൾ സംരക്ഷിക്കുക",
+      "Lesson Categories":"പാഠ വിഭാഗങ്ങൾ","Add as many as needed.":"ആവശ്യാനുസരണം പാഠ വിഭാഗങ്ങൾ ചേർക്കാം.","Arabic Name":"അറബി പേര്","Display Label":"പ്രദർശന പേര്","Add Category":"വിഭാഗം ചേർക്കുക","Lesson Behaviour":"പാഠ ക്രമീകരണം","Show lesson brackets for other categories":"മറ്റ് പാഠങ്ങളിലും അടയാളങ്ങൾ കാണിക്കുക","Lesson Start":"പാഠത്തിന്റെ ആരംഭം","Lesson End":"പാഠത്തിന്റെ അവസാനം","Save Lesson Settings":"പാഠ ക്രമീകരണങ്ങൾ സംരക്ഷിക്കുക",
+      "Report Title":"റിപ്പോർട്ട് തലക്കെട്ട്","Date Format":"തീയതി രൂപം","Teacher Signature":"അധ്യാപകന്റെ ഒപ്പ്","Save Report Settings":"റിപ്പോർട്ട് ക്രമീകരണങ്ങൾ സംരക്ഷിക്കുക","Reciter":"ഖാരിഅ്","Save Audio Settings":"ഓഡിയോ ക്രമീകരണം സംരക്ഷിക്കുക",
+      "App Language":"ആപ്പിന്റെ ഭാഷ","Choose the language used for the application interface. Quran text remains unchanged.":"ആപ്പിന്റെ മെനുകളും നിയന്ത്രണങ്ങളും കാണിക്കേണ്ട ഭാഷ തിരഞ്ഞെടുക്കുക. ഖുർആൻ എഴുത്തിൽ മാറ്റമുണ്ടാകില്ല.","Default language":"സ്വതവേയുള്ള ഭാഷ","Malayalam":"മലയാളം","Arabic · Right-to-left interface":"അറബി · വലത്തുനിന്ന് ഇടത്തോട്ട്","Save":"സംരക്ഷിക്കുക","Cancel":"റദ്ദാക്കുക","Remove":"നീക്കം ചെയ്യുക","Back":"തിരികെ","Next":"അടുത്തത്","Previous":"മുമ്പത്തേത്","Audio":"ഓഡിയോ","Data":"ഡാറ്റ",
+      "Quran Font Size":"ഖുർആൻ അക്ഷര വലിപ്പം","Mushaf Page Zoom":"മുസ്ഹഫ് പേജ് സൂം","Save Display Settings":"പ്രദർശന ക്രമീകരണങ്ങൾ സംരക്ഷിക്കുക","Reset page zoom":"സൂം പുനഃസജ്ജമാക്കുക","Reset to Recommended Size":"ശുപാർശ ചെയ്ത വലിപ്പത്തിലേക്ക് മാറ്റുക","Tablet Layout":"ടാബ്‌ലെറ്റ് ക്രമീകരണം",
+      "Progress Report":"പുരോഗതി റിപ്പോർട്ട്","Lesson History":"പാഠ ചരിത്രം","Backup":"ബാക്കപ്പ്","Restore":"പുനഃസ്ഥാപിക്കുക","About":"വിവരം","Features":"സവിശേഷതകൾ","Technical":"സാങ്കേതിക വിവരങ്ങൾ",
+      "Quran font size can be changed. This setting is saved on this device and preserves the 15-line Mushaf layout.":"ഖുർആൻ അക്ഷരങ്ങളുടെ വലിപ്പം മാറ്റാം. ഈ ക്രമീകരണം ഈ ഉപകരണത്തിൽ സൂക്ഷിക്കും; 15 വരികളുടെ Mushaf ക്രമം നിലനിർത്തും.",
+      "Please make dua for those who built this app.":"ഇത് ഉണ്ടാക്കിയവർക്ക് ദുആ ചെയ്യുക 🤲",
+      "This web application is useful for those who memorize, learn and teach the Quran.":"ഖുർആൻ മനപ്പാഠമാക്കുന്നവർക്കും ഖുർആൻ പഠിക്കുന്നവർക്കും പഠിപ്പിക്കുന്നവർക്കും ഉപകാരപ്പെടുന്ന ഒരു വെബ് ആപ്ലിക്കേഷൻ ആണ് ഇത്.",
+      "Let us know your suggestions and complaints.":"നിർദ്ദേശങ്ങളും പരാതികളും ഞങ്ങളെ അറിയിക്കുക.",
+      "Add as many as needed.":"ആവശ്യാനുസരണം പാഠ വിഭാഗങ്ങൾ ചേർക്കാം.",
+      "Choose a language for the application interface. Quran text remains unchanged.":"ആപ്പിന്റെ മെനുകളും നിയന്ത്രണങ്ങളും കാണിക്കേണ്ട ഭാഷ തിരഞ്ഞെടുക്കുക. ഖുർആൻ എഴുത്തിൽ മാറ്റമുണ്ടാകില്ല.",
+      "The selected language is saved on this device. Arabic interface direction changes to RTL; Quran page layout and Quran text are preserved.":"തിരഞ്ഞെടുത്ത ഭാഷ ഈ ഉപകരണത്തിൽ സൂക്ഷിക്കും. അറബി തിരഞ്ഞെടുത്താൽ ഇന്റർഫേസ് RTL ആകും; മുസ്ഹഫ് പേജ് രൂപവും ഖുർആൻ എഴുത്തും അതേപടി നിലനിർത്തും.",
+      "Add student":"വിദ്യാർത്ഥിയെ ചേർക്കുക","Student photo":"വിദ്യാർത്ഥിയുടെ ഫോട്ടോ","Photo is stored with the student record and included in backups.":"ഫോട്ടോ വിദ്യാർത്ഥിയുടെ രേഖയോടൊപ്പം സൂക്ഷിക്കുകയും ബാക്കപ്പിൽ ഉൾപ്പെടുത്തുകയും ചെയ്യും.",
+      "The last read point is automatically filled from the last Ayah marker tapped.":"അവസാനം തിരഞ്ഞെടുത്ത ആയത്ത് അടയാളത്തിൽ നിന്ന് അവസാന വായനാ സ്ഥാനം സ്വയം പൂരിപ്പിക്കും.",
+      "Set up HifzTrack folders":"HifzTrack ഫോൾഡറുകൾ സജ്ജമാക്കുക","Offline audio folder not checked yet.":"ഓഫ്‌ലൈൻ ഓഡിയോ ഫോൾഡർ ഇതുവരെ പരിശോധിച്ചിട്ടില്ല.",
+      "Select a parent folder once; HifzTrack/Audio, Backup, StudentPhotos, Reports and Database will be created automatically.":"ഒരു പാരന്റ് ഫോൾഡർ ഒരിക്കൽ തിരഞ്ഞെടുക്കുക; HifzTrack/Audio, Backup, StudentPhotos, Reports, Database എന്നിവ സ്വയം സൃഷ്ടിക്കും.",
+      "The QCF page fonts are bundled with this application. No separate font download or setup is required.":"QCF പേജ് ഫോണ്ടുകൾ ഈ ആപ്പിൽ ഉൾപ്പെടുത്തിയിട്ടുണ്ട്. പ്രത്യേകം ഫോണ്ട് ഡൗൺലോഡ് ചെയ്യേണ്ടതില്ല.",
+      "This app works completely offline.":"ഈ ആപ്പ് പൂർണ്ണമായും ഓഫ്‌ലൈനായി പ്രവർത്തിക്കുന്നു.",
+      "Offline Mode":"ഓഫ്‌ലൈൻ മോഡ്","New version available":"പുതിയ പതിപ്പ് ലഭ്യമാണ്","Update":"അപ്‌ഡേറ്റ്","Install":"ഇൻസ്റ്റാൾ","Swipe to turn pages · Pinch to zoom":"പേജ് മാറ്റാൻ സ്വൈപ്പ് ചെയ്യുക · സൂം ചെയ്യാൻ രണ്ട് വിരലുകൾ ഉപയോഗിക്കുക",
+      "Underline":"അടിവര","Select":"തിരഞ്ഞെടുക്കുക","Marking Tool":"അടയാള ഉപകരണം","Highlight":"ഹൈലൈറ്റ്","Ghalat (Error)":"തെറ്റ്","Tajweed":"തജ്‌വീദ്","Pencil (Free Draw)":"പെൻസിൽ","Pencil Eraser":"പെൻസിൽ മായ്ക്കൽ","Switch Student":"വിദ്യാർത്ഥിയെ മാറ്റുക","Manage Students":"വിദ്യാർത്ഥികളെ നിയന്ത്രിക്കുക","Lesson Category":"പാഠ വിഭാഗം","Add / Edit Categories":"വിഭാഗം ചേർക്കുക / തിരുത്തുക","Undo Last Mark":"അവസാന അടയാളം പിൻവലിക്കുക","Clear Page Marks":"ഈ പേജിലെ അടയാളങ്ങൾ നീക്കുക","Clear Page Pencil":"ഈ പേജിലെ പെൻസിൽ വരകൾ നീക്കുക","Play this Ayah":"ഈ ആയത്ത് കേൾക്കുക","Start lesson here":"ഇവിടെ നിന്ന് പാഠം തുടങ്ങുക","End lesson here":"ഇവിടെ പാഠം അവസാനിപ്പിക്കുക","Current Student":"നിലവിലെ വിദ്യാർത്ഥി","No student":"വിദ്യാർത്ഥിയില്ല","First Page":"ആദ്യ പേജ്","Go to Page":"പേജിലേക്ക് പോകുക","Switch Mushaf":"മുസ്ഹഫ് മാറ്റുക","Batch Download / Sync":"ഒറ്റത്തവണ ഡൗൺലോഡ് / സിങ്ക്","About":"വിവരം","Portrait: one Mushaf page with larger readable area. Landscape: two-page spread on wide screens. Student, Date, Lesson selectors remain in the top bar.":"നിവർന്ന നിലയിൽ ഒരു മുസ്ഹഫ് പേജ് വലുതായി കാണിക്കും. തിരശ്ചീന നിലയിൽ വിശാല സ്ക്രീനുകളിൽ രണ്ട് പേജുകൾ കാണിക്കും. വിദ്യാർത്ഥി, തീയതി, പാഠം എന്നിവ മുകളിലുണ്ടാകും.",
+      "Save Display Settings":"പ്രദർശന ക്രമീകരണങ്ങൾ സംരക്ഷിക്കുക","Offline Audio Folder":"ഓഫ്‌ലൈൻ ഓഡിയോ ഫോൾഡർ","Quran Data — Batch Sync":"ഖുർആൻ ഡാറ്റ — ബാച്ച് സിങ്ക്","Batch Download":"ഒറ്റത്തവണ ഡൗൺലോഡ്","Clear Cache":"കാഷെ നീക്കുക","Permanent Backup & Restore":"സ്ഥിരമായ ബാക്കപ്പ്, പുനഃസ്ഥാപിക്കൽ","Backup now":"ഇപ്പോൾ ബാക്കപ്പ് ചെയ്യുക","Import":"ഇറക്കുമതി","Application":"ആപ്ലിക്കേഷൻ","Native Android application · Offline resources bundled":"നേറ്റീവ് ആൻഡ്രോയിഡ് ആപ്പ് · ഓഫ്‌ലൈൻ വിഭവങ്ങൾ ഉൾപ്പെടുത്തിയിരിക്കുന്നു",
+      "Roll No":"റോൾ നമ്പർ","Name *":"പേര് *","Class / Batch":"ക്ലാസ് / ബാച്ച്","Primary Mushaf":"പ്രധാന മുസ്ഹഫ്","Optional Second Mushaf":"രണ്ടാമത്തെ മുസ്ഹഫ് (ഐച്ഛികം)","Student Photo":"വിദ്യാർത്ഥിയുടെ ഫോട്ടോ","Remove Photo":"ഫോട്ടോ നീക്കുക","Notes":"കുറിപ്പുകൾ","Save Student":"വിദ്യാർത്ഥിയെ സംരക്ഷിക്കുക","End Lesson — Record":"പാഠം അവസാനിപ്പിക്കുക — രേഖപ്പെടുത്തുക","Last read point is auto-filled from the last Ayah marker tapped.":"അവസാനം തിരഞ്ഞെടുത്ത ആയത്ത് അടയാളത്തിൽ നിന്ന് അവസാന വായനാ സ്ഥാനം സ്വയം പൂരിപ്പിക്കും.","From Surah":"സൂറത്ത് മുതൽ","From Ayah":"ആയത്ത് മുതൽ","From Page":"പേജ് മുതൽ","To Surah":"സൂറത്ത് വരെ","To Ayah":"ആയത്ത് വരെ","To Page":"പേജ് വരെ","Save Lesson":"പാഠം സംരക്ഷിക്കുക","Start Lesson":"പാഠം ആരംഭിക്കുക","Current Month":"നിലവിലെ മാസം","Current Week":"നിലവിലെ ആഴ്ച","Custom Range":"ഇഷ്ടാനുസൃത കാലയളവ്","All Records":"എല്ലാ രേഖകളും","Save as PDF":"PDF ആയി സംരക്ഷിക്കുക"
+    },
+    ar: {
+      "Settings":"الإعدادات","Students":"الطلاب","Mushaf Display":"إعدادات المصحف","Institution":"المؤسسة","Lesson Categories":"فئات الدروس","Report Settings":"إعدادات التقرير","Audio Settings":"إعدادات الصوت","Data & Sync":"البيانات والمزامنة","Language":"اللغة","About Al-Halaqah":"حول الحلقة",
+      "Student Management":"إدارة الطلاب","Add New Student":"إضافة طالب جديد","Institution Information":"معلومات المؤسسة","Institution Name":"اسم المؤسسة","Run By":"بإدارة","Address":"العنوان","Phone":"الهاتف","Teacher":"المعلم","Department":"القسم","Save Institution":"حفظ معلومات المؤسسة",
+      "Add as many as needed.":"يمكنك إضافة الفئات حسب الحاجة.","Arabic Name":"الاسم بالعربية","Display Label":"اسم العرض","Add Category":"إضافة فئة","Lesson Behaviour":"إعدادات الدرس","Show lesson brackets for other categories":"إظهار علامات الدرس للفئات الأخرى","Lesson Start":"بداية الدرس","Lesson End":"نهاية الدرس","Save Lesson Settings":"حفظ إعدادات الدرس",
+      "Report Title":"عنوان التقرير","Date Format":"تنسيق التاريخ","Teacher Signature":"توقيع المعلم","Save Report Settings":"حفظ إعدادات التقرير","Reciter":"القارئ","Save Audio Settings":"حفظ إعدادات الصوت",
+      "App Language":"لغة التطبيق","Choose the language used for the application interface. Quran text remains unchanged.":"اختر لغة واجهة التطبيق. يبقى نص القرآن الكريم دون تغيير.","Default language":"اللغة الافتراضية","Malayalam":"المالايالامية","Arabic · Right-to-left interface":"العربية · واجهة من اليمين إلى اليسار","Save":"حفظ","Cancel":"إلغاء","Remove":"حذف","Back":"رجوع","Next":"التالي","Previous":"السابق","Audio":"الصوت","Data":"البيانات",
+      "Quran Font Size":"حجم خط القرآن","Mushaf Page Zoom":"تكبير صفحة المصحف","Save Display Settings":"حفظ إعدادات العرض","Reset page zoom":"إعادة ضبط التكبير","Reset to Recommended Size":"استعادة الحجم المقترح","Tablet Layout":"تخطيط الجهاز اللوحي",
+      "Progress Report":"تقرير التقدم","Lesson History":"سجل الدروس","Backup":"نسخ احتياطي","Restore":"استعادة","About":"حول","Features":"الميزات","Technical":"معلومات تقنية",
+      "Offline Mode":"وضع عدم الاتصال","New version available":"يتوفر إصدار جديد","Update":"تحديث","Install":"تثبيت","Swipe to turn pages · Pinch to zoom":"اسحب لتقليب الصفحات · قرّب إصبعين للتكبير",
+      "Underline":"تسطير","Select":"تحديد","Marking Tool":"أداة التحديد","Highlight":"تمييز","Ghalat (Error)":"خطأ","Tajweed":"التجويد","Pencil (Free Draw)":"قلم حر","Pencil Eraser":"ممحاة القلم","Switch Student":"تغيير الطالب","Manage Students":"إدارة الطلاب","Lesson Category":"فئة الدرس","Add / Edit Categories":"إضافة / تعديل الفئات","Undo Last Mark":"التراجع عن آخر علامة","Clear Page Marks":"مسح علامات الصفحة","Clear Page Pencil":"مسح رسومات الصفحة","Play this Ayah":"تشغيل هذه الآية","Start lesson here":"بدء الدرس من هنا","End lesson here":"إنهاء الدرس هنا","Current Student":"الطالب الحالي","No student":"لا يوجد طالب","First Page":"الصفحة الأولى","Go to Page":"الانتقال إلى صفحة","Switch Mushaf":"تغيير المصحف","Batch Download / Sync":"تنزيل / مزامنة دفعة واحدة","Portrait: one Mushaf page with larger readable area. Landscape: two-page spread on wide screens. Student, Date, Lesson selectors remain in the top bar.":"في الوضع العمودي تظهر صفحة واحدة بحجم أوضح، وفي الوضع الأفقي تظهر صفحتان على الشاشات الواسعة. تبقى اختيارات الطالب والتاريخ والدرس في الشريط العلوي.",
+      "Offline Audio Folder":"مجلد الصوت دون اتصال","Quran Data — Batch Sync":"بيانات القرآن — مزامنة جماعية","Batch Download":"تنزيل جماعي","Clear Cache":"مسح ذاكرة التخزين المؤقت","Permanent Backup & Restore":"النسخ الاحتياطي والاستعادة الدائمة","Backup now":"نسخ احتياطي الآن","Import":"استيراد","Application":"التطبيق","Native Android application · Offline resources bundled":"تطبيق أندرويد أصلي · الموارد غير المتصلة مضمّنة",
+      "Roll No":"رقم الطالب","Name *":"الاسم *","Class / Batch":"الصف / المجموعة","Primary Mushaf":"المصحف الأساسي","Optional Second Mushaf":"مصحف ثانٍ اختياري","Student Photo":"صورة الطالب","Remove Photo":"إزالة الصورة","Notes":"ملاحظات","Save Student":"حفظ الطالب","End Lesson — Record":"إنهاء الدرس — تسجيل","Last read point is auto-filled from the last Ayah marker tapped.":"يتم ملء آخر موضع قراءة تلقائياً من آخر علامة آية تم النقر عليها.","From Surah":"من السورة","From Ayah":"من الآية","From Page":"من الصفحة","To Surah":"إلى السورة","To Ayah":"إلى الآية","To Page":"إلى الصفحة","Save Lesson":"حفظ الدرس","Start Lesson":"بدء الدرس","Current Month":"الشهر الحالي","Current Week":"الأسبوع الحالي","Custom Range":"نطاق مخصص","All Records":"كل السجلات","Save as PDF":"حفظ بصيغة PDF"
+    }
+  },
+  language() { return State.settings?.language || "en"; },
+  translate(value, lang=this.language()) {
+    if (!value) return value;
+    const trimmed = value.trim();
+    for (const dict of Object.values(this.dictionaries)) {
+      const english = Object.keys(dict).find(key => dict[key] === trimmed);
+      if (english) {
+        const target = lang === "en" ? english : (this.dictionaries[lang]?.[english] || english);
+        return value.replace(trimmed, target);
+      }
+    }
+    if (lang === "en") return value;
+    const dict = this.dictionaries[lang] || {};
+    const translated = dict[trimmed];
+    if (!translated) return value;
+    return value.replace(trimmed, translated);
+  },
+  apply() {
+    const lang = this.language();
+    const root = document.documentElement;
+    root.lang = lang === "ml" ? "ml" : lang;
+    root.dir = lang === "ar" ? "rtl" : "ltr";
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+      const parent = node.parentElement;
+      if (!parent || parent.closest(".mushaf-sheet,[data-quran-text],script,style")) continue;
+      const translated = this.translate(node.nodeValue, lang);
+      if (translated !== node.nodeValue) node.nodeValue = translated;
+    }
+    document.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el => {
+      for (const attr of ["placeholder","title","aria-label"]) {
+        const value = el.getAttribute(attr);
+        if (value) { const translated = this.translate(value, lang); if (translated !== value) el.setAttribute(attr, translated); }
+      }
+    });
+    document.querySelectorAll('input[name="appLanguage"]').forEach(input => input.checked = input.value === lang);
+  },
+  async change(lang) {
+    if (!["en","ml","ar"].includes(lang)) return;
+    State.settings.language = lang;
+    await Settings.save();
+    this.apply();
+    U.toast(lang === "ml" ? "ഭാഷ മാറ്റി" : lang === "ar" ? "تم تغيير اللغة" : "Language updated");
+  },
+  start() {
+    this.apply();
+    if (this.observer) this.observer.disconnect();
+    this.observer = new MutationObserver(() => {
+      if (this.pending) return;
+      this.pending = true;
+      requestAnimationFrame(() => { this.pending = false; this.apply(); });
+    });
+    this.observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","title","aria-label"]});
+  }
+};
+
 /* ===== Settings ===== */
 const Settings = {
   async load() {
@@ -408,8 +536,13 @@ const Settings = {
   tab(name) {
     document.querySelectorAll(".sheet-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
     document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.dataset.pane === name));
-    const titles = { students:"Students", reader:"Mushaf Display", institution:"Institution", categories:"Lesson Categories", report:"Report Settings", audio:"Audio Settings", data:"Data & Sync", about:"About Al-Halaqah" };
+    const titles = { students:"Students", reader:"Mushaf Display", institution:"Institution", categories:"Lesson Categories", report:"Report Settings", audio:"Audio Settings", data:"Data & Sync", language:"Language", about:"About Al-Halaqah" };
     document.getElementById("sheetTitle").textContent = titles[name] || "Settings";
+    if (name === "categories") {
+      const option = document.getElementById("showBracketsForOtherCategories");
+      if (option) option.checked = State.settings.lesson?.showBracketsForOtherCategories === true;
+    }
+    if (name === "language") I18n.apply();
   },
   renderFont() {
     const value = Number(State.settings.reader?.fontScale || 1.18);
@@ -488,6 +621,7 @@ const Settings = {
     if ($("lessonStartMode")) $("lessonStartMode").value = s.lesson.start || "optional";
     if ($("lessonEndMode")) $("lessonEndMode").value = s.lesson.end || "required";
     if ($("audioReciter")) $("audioReciter").value = s.audio.reciter || "Alafasy_128kbps";
+    if (s.language && !["en","ml","ar"].includes(s.language)) s.language = "en";
     this.renderCategories();
     this.applyFont(s.reader?.fontScale || 1.18);
     const zoom = Number(s.reader?.zoomScale || 1);
@@ -523,8 +657,11 @@ const Settings = {
   async saveLessonSettings() {
     State.settings.lesson.start = document.getElementById("lessonStartMode").value;
     State.settings.lesson.end = document.getElementById("lessonEndMode").value;
+    State.settings.lesson.showBracketsForOtherCategories = !!document.getElementById("showBracketsForOtherCategories")?.checked;
     await this.save();
-    U.toast("Saved");
+    Reader.applyLessonBoundariesToSheet("Right");
+    Reader.applyLessonBoundariesToSheet("Left");
+    U.toast("Lesson settings saved");
   },
   async saveAudio() {
     State.settings.audio.reciter = document.getElementById("audioReciter").value;
@@ -1333,7 +1470,7 @@ const AudioPlayer = {
   async refreshOfflineStatus() {
     const plugin = this.native();
     const status = document.getElementById("offlineAudioStatus");
-    if (!plugin) { if (status) status.textContent = "Available in the Android APK."; return; }
+    if (!plugin) { if (status) status.textContent = "Offline playback is available in the Android APK."; return; }
     try {
       const storage = PersistentData.plugin();
       const root = storage ? await storage.getStatus() : null;
@@ -1344,33 +1481,57 @@ const AudioPlayer = {
         : "Set up the HifzTrack storage folder in Data settings first.";
     } catch (e) { if (status) status.textContent = "Offline audio status unavailable."; }
   },
-  async play(verseKey) {
+  async play(verseKey, force = false) {
+    if (!force && !State.settings.audio?.enabled) return false;
     const [surah, ayah] = String(verseKey).split(":").map(Number);
-    if (!surah || !ayah) return;
+    if (!surah || !ayah) return false;
     const plugin = this.native();
-    if (plugin) {
-      try {
-        const status = await plugin.getStatus();
-        if (status?.configured) {
-          const result = await plugin.playAyah({ surah, ayah });
-          if (result?.played) return;
-          if (result?.reason === "not_found") U.toast("This ayah's MP3 was not found in the selected folder.");
-        }
-      } catch (e) { console.warn("Native offline audio unavailable", e); }
+    if (!plugin) { U.toast("Offline audio playback is available in the Android APK."); return false; }
+    try {
+      const status = await plugin.getStatus();
+      if (!status?.configured) {
+        U.toast("ആദ്യം Settings → Data വഴി HifzTrack ഫോൾഡർ സജ്ജീകരിക്കുക.");
+        return false;
+      }
+      const result = await plugin.playAyah({ surah, ayah, reciter:State.settings.audio?.reciter || "Alafasy_128kbps" });
+      if (result?.played) return true;
+      if (result?.reason === "not_found") U.toast("ഈ ആയത്തിന്റെ MP3 HifzTrack/Audio-ൽ ലഭ്യമല്ല.");
+      else if (result?.reason === "timing_not_found") U.toast("ഈ ആയത്തിന് ആവശ്യമായ timing ഡാറ്റ ലഭ്യമല്ല.");
+      else if (result?.reason === "timing_not_supported") U.toast("ഈ reciter-ന്റെ സൂറത്ത് MP3-യ്ക്ക് timing ലഭ്യമല്ല; per-ayah MP3 ഉപയോഗിക്കുക.");
+      else if (result?.reason === "no_folder") U.toast("ആദ്യം Settings → Data വഴി HifzTrack ഫോൾഡർ സജ്ജീകരിക്കുക.");
+      else U.toast("Audio playback failed: " + (result?.reason || "unknown error"));
+      return false;
+    } catch (e) {
+      console.warn("Native offline audio unavailable", e);
+      U.toast("ഓഡിയോ പ്ലേ ചെയ്യാനായില്ല. Audio ഫോൾഡറിന്റെ അനുമതിയും MP3 ഫയലും പരിശോധിക്കുക.");
+      return false;
     }
-    U.toast("ഈ ആയത്തിന്റെ MP3 HifzTrack/Audio ഫോൾഡറിൽ ലഭ്യമല്ല.");
   },
-  toggle() {
-    State.settings.audio.enabled = !State.settings.audio.enabled;
-    Settings.save();
+  async toggle() {
+    const next = !State.settings.audio.enabled;
+    State.settings.audio.enabled = next;
     this.syncUI();
-    U.toast("Audio " + (State.settings.audio.enabled ? "ON" : "OFF"));
+    try {
+      await Settings.save();
+      if (!next) {
+        const plugin = this.native();
+        if (plugin) await plugin.stop();
+      }
+      U.toast("Audio " + (next ? "ON — ആയത്തിൽ സ്പർശിക്കുമ്പോൾ പ്ലേ ചെയ്യും" : "OFF"));
+    } catch (e) {
+      State.settings.audio.enabled = !next;
+      this.syncUI();
+      U.toast("Audio setting save ചെയ്യാനായില്ല.");
+    }
   },
   syncUI() {
+    const enabled = !!State.settings.audio?.enabled;
     const btn = document.getElementById("audioBtn");
     if (btn) {
-      btn.textContent = State.settings.audio.enabled ? "🔊" : "🔇";
-      btn.classList.toggle("audio-on", State.settings.audio.enabled);
+      btn.textContent = enabled ? "🔊" : "🔇";
+      btn.classList.toggle("audio-on", enabled);
+      btn.setAttribute("aria-pressed", enabled ? "true" : "false");
+      btn.title = enabled ? "Audio ON — tap an ayah to play" : "Audio OFF";
     }
   }
 };
@@ -1389,7 +1550,7 @@ const AyahAction = {
     Menus.positionAt(m, el, "left");
   },
   close() { document.getElementById("ayahMenu").classList.remove("open"); },
-  play() { if (this.current) AudioPlayer.play(this.current.verseKey); this.close(); },
+  play() { if (this.current) AudioPlayer.play(this.current.verseKey, true); this.close(); },
   async startFrom() {
     if (!this.current) return;
     const c = this.current;
@@ -1397,7 +1558,8 @@ const AyahAction = {
     const saved = await Lesson.startAt(boundary);
     if (!saved) return;
     document.querySelectorAll(".ayah-mark").forEach(el => el.classList.remove("lesson-start"));
-    c.el.classList.add("lesson-start");
+    Reader.applyLessonBoundariesToSheet("Right");
+    Reader.applyLessonBoundariesToSheet("Left");
     U.toast("Lesson start saved: " + boundary.surah + " · " + boundary.ayah);
     this.close();
   },
@@ -1411,7 +1573,8 @@ const AyahAction = {
     }
     State.lastBoundary = { surah:SURAH_NAMES[c.surah], ayah:c.ayah, page:c.page };
     document.querySelectorAll(".ayah-mark").forEach(el => el.classList.remove("lesson-end"));
-    c.el.classList.add("lesson-end");
+    Reader.applyLessonBoundariesToSheet("Right");
+    Reader.applyLessonBoundariesToSheet("Left");
     U.toast("End: " + SURAH_NAMES[c.surah] + " · " + c.ayah);
     this.close();
     setTimeout(() => Lesson.endDialog(), 250);
@@ -1535,11 +1698,12 @@ const Reader = {
       if (!text) continue;
       const isJ = U.isJalalah(w.uthmani || w.indopak || "");
       const verseKey = w.surah + ":" + w.ayah;
-      let cls = "word";
+      let cls = "word ayah-mark";
       if (isJ) cls += " jalalah";
+      if (w.isAyahMarker) cls += " ayah-number-marker";
       const style = isQcf ? "font-family:'" + fontName + "','Amiri',serif;" : "";
       html += '<span class="' + cls + '" style="' + style + '" ' +
-        'data-word="' + w.id + '" data-verse="' + verseKey + '" data-page="' + pageNum + '" ' +
+        'data-word="' + w.id + '" data-verse="' + verseKey + '" data-ayah-marker="' + (w.isAyahMarker ? "1" : "0") + '" data-page="' + pageNum + '" ' +
         'onclick="Reader.wordClick(event, this)">' + U.esc(text) + '</span>';
     }
     return html;
@@ -1592,8 +1756,9 @@ const Reader = {
     box.innerHTML = "";
     box.appendChild(frag);
 
-    // Apply marks
+    // Apply word marks and the persisted lesson boundaries after every page render.
     this.applyMarksToSheet(side);
+    this.applyLessonBoundariesToSheet(side);
 
     const pre = side.toLowerCase();
     const sLbl = document.getElementById(pre + "SurahLbl");
@@ -1628,6 +1793,42 @@ const Reader = {
       else if (type === 'tajweed') el.classList.add('mark-tajweed');
       else if (type === 'highlight') el.style.background = 'rgba(244,196,48,0.5)';
     });
+  },
+
+  applyLessonBoundariesToSheet(side) {
+    const box = document.getElementById("lines" + side);
+    if (!box) return;
+    box.querySelectorAll(".lesson-start-edge, .lesson-end-edge").forEach(el =>
+      el.classList.remove("lesson-start-edge", "lesson-end-edge")
+    );
+    const shouldShow = lesson => {
+      if (!lesson) return false;
+      const newLesson = lesson.categoryId === "sabaq" || lesson.categoryName === "سبق";
+      return newLesson || State.settings.lesson?.showBracketsForOtherCategories === true;
+    };
+    const markAyah = (surahName, ayah, edgeClass) => {
+      const surahNumber = SURAH_NAMES.indexOf(String(surahName || ""));
+      const ayahNumber = Number(ayah);
+      if (surahNumber < 1 || ayahNumber < 1) return;
+      const key = surahNumber + ":" + ayahNumber;
+      const words = Array.from(box.querySelectorAll('.word[data-verse="' + key + '"]'));
+      if (!words.length) return;
+      (edgeClass === "lesson-start-edge" ? words[0] : words[words.length - 1]).classList.add(edgeClass);
+    };
+    const active = Lesson.active();
+    if (active && active.studentId === State.currentStudentId && active.mushafId === State.currentMushaf && shouldShow(active)) {
+      markAyah(active.fromSurah, active.fromAyah, "lesson-start-edge");
+      if (active.toSurah && active.toAyah) markAyah(active.toSurah, active.toAyah, "lesson-end-edge");
+    } else {
+      const completed = State.lessons
+        .filter(l => l.studentId === State.currentStudentId && l.mushafId === State.currentMushaf && (l.lessonDate || l.endedDate) === State.selectedLessonDate && l.endedAt && shouldShow(l))
+        .sort((a, b) => String(b.endedAt).localeCompare(String(a.endedAt)))[0];
+      if (completed) {
+        markAyah(completed.fromSurah, completed.fromAyah, "lesson-start-edge");
+        markAyah(completed.toSurah, completed.toAyah, "lesson-end-edge");
+      }
+    }
+    if (State.lastBoundary && shouldShow(active)) markAyah(State.lastBoundary.surah, State.lastBoundary.ayah, "lesson-end-edge");
   },
 
   patchWord(wordId) {
@@ -1709,11 +1910,13 @@ const Reader = {
     const verse = el.dataset.verse;
     State.currentAyah = verse;
     const tool = State.currentTool;
+    // Audio is an independent master switch: when ON, play the touched ayah
+    // without disabling the currently selected underline/highlight/other tool.
+    if (State.settings.audio?.enabled) AudioPlayer.play(verse);
     if (tool === "underline" || tool === "ghalat" || tool === "tajweed" || tool === "highlight" || tool === "eraser") {
       await Marks.toggle(wordId, verse, Number(el.dataset.page) || State.currentPage);
       return;
     }
-    if (State.settings.audio.enabled) AudioPlayer.play(verse);
     AyahAction.open(e, el, verse);
   }
 };
@@ -2187,19 +2390,15 @@ const App = {
     readerStage.addEventListener("touchstart", e => {
       if (Pencil.active) return;
       if (e.touches.length >= 2) {
-        gesturePinched = true;
-        horizontalSwipe = false;
-        touchStartId = null;
+        gesturePinched = true; horizontalSwipe = false; touchStartId = null;
         touchStartDistance = touchDistance(e.touches[0], e.touches[1]);
         pinchStartZoom = Number(readerStage.dataset.zoom || 1);
         return;
       }
       if (e.touches.length === 1) {
         const t = e.touches[0];
-        touchStartX = t.clientX;
-        touchStartY = t.clientY;
-        touchStartId = t.identifier;
-        horizontalSwipe = false;
+        touchStartX = t.clientX; touchStartY = t.clientY;
+        touchStartId = t.identifier; horizontalSwipe = false;
       }
     }, {passive:true});
     readerStage.addEventListener("touchmove", e => {
@@ -2207,38 +2406,26 @@ const App = {
       if (gesturePinched && e.touches.length >= 2 && touchStartDistance) {
         const distance = touchDistance(e.touches[0], e.touches[1]);
         const next = Math.max(0.75, Math.min(1.8, Math.round(pinchStartZoom * distance / touchStartDistance * 100) / 100));
-        Reader.setZoom(next);
-        e.preventDefault();
-        return;
+        Reader.setZoom(next); e.preventDefault(); return;
       }
       if (e.touches.length !== 1 || touchStartId === null) return;
       const t = Array.from(e.touches).find(x => x.identifier === touchStartId);
       if (!t) return;
-      const dx = t.clientX - touchStartX;
-      const dy = t.clientY - touchStartY;
+      const dx = t.clientX - touchStartX, dy = t.clientY - touchStartY;
       if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.15) {
-        horizontalSwipe = true;
-        e.preventDefault();
+        horizontalSwipe = true; e.preventDefault();
       }
     }, {passive:false});
     readerStage.addEventListener("touchend", e => {
-      if (gesturePinched) {
-        if (e.touches.length === 0) resetTouchGesture();
-        return;
-      }
+      if (gesturePinched) { if (e.touches.length === 0) resetTouchGesture(); return; }
       const ended = Array.from(e.changedTouches).find(t => t.identifier === touchStartId);
-      if (!ended) {
-        if (e.touches.length === 0) resetTouchGesture();
-        return;
-      }
-      const dx = ended.clientX - touchStartX;
-      const dy = ended.clientY - touchStartY;
+      if (!ended) { if (e.touches.length === 0) resetTouchGesture(); return; }
+      const dx = ended.clientX - touchStartX, dy = ended.clientY - touchStartY;
       const shouldTurn = horizontalSwipe && Math.abs(dx) >= 75 && Math.abs(dx) > Math.abs(dy) * 1.35;
       resetTouchGesture();
       if (!shouldTurn || pageSwipeBusy || Pencil.active) return;
       pageSwipeBusy = true;
       if (dx < 0) Reader.next(); else Reader.prev();
-      // Ignore extra touch-end events and rapid duplicate gestures while the page-turn animation completes.
       setTimeout(() => { pageSwipeBusy = false; }, 430);
     }, {passive:true});
     readerStage.addEventListener("touchcancel", resetTouchGesture, {passive:true});
@@ -2270,6 +2457,7 @@ const App = {
     Menus.updateStudentPill();
     Menus.updateLessonPill();
     AudioPlayer.syncUI();
+    I18n.start();
     if (State.quranReady) await Reader.render();
   }
 };

@@ -5,6 +5,10 @@ on:
   push:
     branches:
       - main
+      - integration-mainline
+      - native-offline-integration
+      - react-native-migration
+      - ui-redesign-v2
 
 permissions:
   contents: read
@@ -21,21 +25,21 @@ jobs:
 
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configure Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 20
 
       - name: Configure Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
 
       - name: Install Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
           cmdline-tools-version: 'latest'
@@ -56,6 +60,9 @@ jobs:
             capacitor.config.json; do
             test -s "$file" || { echo "Missing or empty: $file"; exit 1; }
           done
+
+      - name: Inspect Quran audio timing database
+        run: python3 scripts/inspect-audio-db.py
 
       - name: Verify the complete QCF font set
         shell: bash
@@ -81,18 +88,17 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-          source = Path("www/index.html").read_text(encoding="utf-8")
-          scripts = source.split("<script>", 1)
-          if len(scripts) != 2:
-              raise SystemExit("Application script block not found")
-          script = scripts[1].split("</script>", 1)[0]
-          Path("/tmp/hifz-app.js").write_text(script, encoding="utf-8")
-          print("Extracted application JavaScript for syntax validation.")
+          source = Path("www/legacy-app.js").read_text(encoding="utf-8")
+          Path("/tmp/hifz-app.js").write_text(source, encoding="utf-8")
+          print("Prepared extracted application JavaScript for syntax validation.")
           PY
           node --check /tmp/hifz-app.js
 
       - name: Install npm dependencies
         run: npm install --no-audit --no-fund
+
+      - name: Build Vite application
+        run: npm run build
 
       - name: Create Android project
         run: npx cap add android
@@ -163,172 +169,42 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cat > android/app/src/main/java/com/alhalaqah/hifz/PersistentDataPlugin.java <<'JAVA'
-          package com.alhalaqah.hifz;
-
-          import android.content.Intent;
-          import android.content.SharedPreferences;
-          import android.net.Uri;
-          import android.provider.DocumentsContract;
-          import android.database.Cursor;
-          import android.util.Base64;
-          import com.getcapacitor.JSObject;
-          import com.getcapacitor.Plugin;
-          import com.getcapacitor.PluginCall;
-          import com.getcapacitor.PluginMethod;
-          import com.getcapacitor.annotation.ActivityCallback;
-          import com.getcapacitor.annotation.CapacitorPlugin;
-          import org.json.JSONArray;
-          import org.json.JSONObject;
-          import java.io.ByteArrayOutputStream;
-          import java.io.InputStream;
-          import java.io.OutputStream;
-          import java.nio.charset.StandardCharsets;
-
-          @CapacitorPlugin(name = "PersistentData")
-          public class PersistentDataPlugin extends Plugin {
-              private static final String PREFS = "hifz_persistent_storage";
-              private static final String TREE = "tree_uri";
-
-              @PluginMethod
-              public void chooseFolder(PluginCall call) {
-                  Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-                  intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-                  startActivityForResult(call, intent, "folderResult");
-              }
-
-              @ActivityCallback
-              private void folderResult(PluginCall call, androidx.activity.result.ActivityResult result) {
-                  if (result == null || result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
-                      JSObject out = new JSObject(); out.put("selected", false); call.resolve(out); return;
-                  }
-                  Uri uri = result.getData().getData();
-                  int flags = result.getData().getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                  try {
-                      getContext().getContentResolver().takePersistableUriPermission(uri, flags);
-                      getContext().getSharedPreferences(PREFS, 0).edit().putString(TREE, uri.toString()).apply();
-                      ensureFolder(uri, "student_photos");
-                      JSObject out = new JSObject(); out.put("selected", true); out.put("uri", uri.toString()); call.resolve(out);
-                  } catch (Exception e) { call.reject("Could not keep access to the selected folder: " + e.getMessage(), e); }
-              }
-
-              @PluginMethod
-              public void saveBackup(PluginCall call) {
-                  try {
-                      Uri tree = savedTree();
-                      if (tree == null) { call.reject("Select the permanent backup folder first."); return; }
-                      String json = call.getString("json");
-                      if (json == null || json.isEmpty()) { call.reject("Backup data is empty."); return; }
-                      writeChild(tree, "HifzTrack-latest.json", "application/json", json.getBytes(StandardCharsets.UTF_8));
-                      JSONArray photos = new JSONArray(call.getString("photos", "[]"));
-                      Uri photoFolder = ensureFolder(tree, "student_photos");
-                      java.util.HashSet<String> keep = new java.util.HashSet<>();
-                      for (int i = 0; i < photos.length(); i++) {
-                          JSONObject photo = photos.getJSONObject(i);
-                          String name = photo.optString("name", "");
-                          String data = photo.optString("dataUrl", "");
-                          int comma = data.indexOf(',');
-                          if (name.isEmpty() || comma < 0) continue;
-                          keep.add(name);
-                          byte[] bytes = Base64.decode(data.substring(comma + 1), Base64.DEFAULT);
-                          String mime = data.startsWith("data:image/png") ? "image/png" : "image/jpeg";
-                          writeChild(photoFolder, name, mime, bytes);
-                      }
-                      prunePhotos(photoFolder, keep);
-                      JSObject out = new JSObject(); out.put("saved", true); out.put("photoCount", photos.length()); call.resolve(out);
-                  } catch (Exception e) { call.reject("Permanent backup failed: " + e.getMessage(), e); }
-              }
-
-              @PluginMethod
-              public void readLatestBackup(PluginCall call) {
-                  try {
-                      Uri tree = savedTree();
-                      if (tree == null) { JSObject out = new JSObject(); out.put("found", false); call.resolve(out); return; }
-                      Uri file = findChild(tree, "HifzTrack-latest.json");
-                      if (file == null) { JSObject out = new JSObject(); out.put("found", false); call.resolve(out); return; }
-                      try (InputStream in = getContext().getContentResolver().openInputStream(file); ByteArrayOutputStream outBytes = new ByteArrayOutputStream()) {
-                          if (in == null) throw new IllegalStateException("Cannot open backup file.");
-                          byte[] buffer = new byte[8192]; int n;
-                          while ((n = in.read(buffer)) != -1) outBytes.write(buffer, 0, n);
-                          JSObject out = new JSObject(); out.put("found", true); out.put("json", new String(outBytes.toByteArray(), StandardCharsets.UTF_8)); call.resolve(out);
-                      }
-                  } catch (Exception e) { call.reject("Could not read permanent backup: " + e.getMessage(), e); }
-              }
-
-              private Uri savedTree() {
-                  String value = getContext().getSharedPreferences(PREFS, 0).getString(TREE, null);
-                  return value == null ? null : Uri.parse(value);
-              }
-
-              private Uri asDocumentUri(Uri uri) {
-                  if (uri == null) throw new IllegalArgumentException("Storage folder URI is missing.");
-                  String documentId = DocumentsContract.isTreeUri(uri)
-                      ? DocumentsContract.getTreeDocumentId(uri)
-                      : DocumentsContract.getDocumentId(uri);
-                  return DocumentsContract.buildDocumentUriUsingTree(uri, documentId);
-              }
-
-              private Uri ensureFolder(Uri parent, String name) throws Exception {
-                  Uri parentDocument = asDocumentUri(parent);
-                  Uri existing = findChild(parentDocument, name);
-                  if (existing != null) return existing;
-                  Uri created = DocumentsContract.createDocument(getContext().getContentResolver(), parentDocument, DocumentsContract.Document.MIME_TYPE_DIR, name);
-                  if (created == null) throw new IllegalStateException("Could not create folder " + name);
-                  return created;
-              }
-
-              private Uri findChild(Uri parent, String name) {
-                  try {
-                      Uri parentDocument = asDocumentUri(parent);
-                      Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(parentDocument, DocumentsContract.getDocumentId(parentDocument));
-                      String[] projection = { DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME };
-                      try (Cursor cursor = getContext().getContentResolver().query(children, projection, null, null, null)) {
-                          if (cursor != null) while (cursor.moveToNext()) {
-                              if (name.equals(cursor.getString(1))) return DocumentsContract.buildDocumentUriUsingTree(parentDocument, cursor.getString(0));
-                          }
-                      }
-                  } catch (Exception ignored) {}
-                  return null;
-              }
-
-              private void prunePhotos(Uri folder, java.util.Set<String> keep) {
-                  try {
-                      Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(folder, DocumentsContract.getDocumentId(folder));
-                      String[] projection = { DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME };
-                      try (Cursor cursor = getContext().getContentResolver().query(children, projection, null, null, null)) {
-                          if (cursor != null) while (cursor.moveToNext()) {
-                              String name = cursor.getString(1);
-                              if (name != null && !keep.contains(name)) {
-                                  Uri stale = DocumentsContract.buildDocumentUriUsingTree(folder, cursor.getString(0));
-                                  DocumentsContract.deleteDocument(getContext().getContentResolver(), stale);
-                              }
-                          }
-                      }
-                  } catch (Exception ignored) {}
-              }
-
-              private void writeChild(Uri parent, String name, String mime, byte[] bytes) throws Exception {
-                  Uri parentDocument = asDocumentUri(parent);
-                  Uri file = findChild(parentDocument, name);
-                  if (file == null) file = DocumentsContract.createDocument(getContext().getContentResolver(), parentDocument, mime, name);
-                  if (file == null) throw new IllegalStateException("Could not create " + name + " in the selected folder. Check that the folder allows file creation.");
-                  try (OutputStream out = getContext().getContentResolver().openOutputStream(file, "wt")) {
-                      if (out == null) throw new IllegalStateException("Could not write " + name);
-                      out.write(bytes); out.flush();
-                  }
-              }
-          }
-          JAVA
+          MAIN="android/app/src/main/java/com/alhalaqah/hifz/MainActivity.java"
+          PLUGIN="android/app/src/main/java/com/alhalaqah/hifz/PersistentDataPlugin.java"
+          test -s native-android/java/com/alhalaqah/hifz/PersistentDataPlugin.java
+          cp native-android/java/com/alhalaqah/hifz/PersistentDataPlugin.java "$PLUGIN"
           python3 - <<'PY'
           from pathlib import Path
           p = Path("android/app/src/main/java/com/alhalaqah/hifz/MainActivity.java")
           s = p.read_text()
           marker = "registerPlugin(ImmersiveModePlugin.class);"
+          if marker not in s:
+              raise SystemExit("Immersive plugin registration not found")
           if "PersistentDataPlugin.class" not in s:
-              if marker not in s: raise SystemExit("Immersive plugin registration not found")
               s = s.replace(marker, marker + "\n        registerPlugin(PersistentDataPlugin.class);")
           p.write_text(s)
-          print("PersistentDataPlugin registered.")
+          print("PersistentDataPlugin copied from the reviewed native source and registered.")
+          PY
+
+      - name: Add offline audio playback plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          MAIN="android/app/src/main/java/com/alhalaqah/hifz/MainActivity.java"
+          PLUGIN="android/app/src/main/java/com/alhalaqah/hifz/OfflineAudioPlugin.java"
+          test -s native-android/java/com/alhalaqah/hifz/OfflineAudioPlugin.java
+          cp native-android/java/com/alhalaqah/hifz/OfflineAudioPlugin.java "$PLUGIN"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/java/com/alhalaqah/hifz/MainActivity.java")
+          s = p.read_text()
+          marker = "registerPlugin(ImmersiveModePlugin.class);"
+          if marker not in s:
+              raise SystemExit("Immersive plugin registration not found")
+          if "OfflineAudioPlugin.class" not in s:
+              s = s.replace(marker, marker + "\n        registerPlugin(OfflineAudioPlugin.class);")
+          p.write_text(s)
+          print("OfflineAudioPlugin copied and registered.")
           PY
 
       - name: Add native Android PDF document generation
@@ -488,38 +364,33 @@ jobs:
                   float x = LEFT;
                   canvas.drawRect(x, y, x + dateW, y + headerH, fill);
                   drawCellText("Date", x, y, dateW, headerH, 10, 0xffffffff, true, false);
+                  canvas.drawRect(x, y, x + dateW, y + headerH, stroke);
                   x += dateW;
                   for (int i=0; i<categories.length(); i++) {
                       JSONObject cat = categories.optJSONObject(i);
                       canvas.drawRect(x, y, x + catW, y + headerH, fill);
                       if (cat != null) {
-                          drawCellText(cat.optString("name", ""), x, y + 3, catW, 31, 10, 0xffffffff, true, true);
-                          drawCellText(cat.optString("label", ""), x, y + 33, catW, 25, 9, 0xffdcefe8, false, false);
+                          drawCellText(cat.optString("name", ""), x + 2, y + 2, catW - 4, headerH / 2, 9, 0xffffffff, true, true);
+                          drawCellText(cat.optString("label", ""), x + 2, y + headerH / 2, catW - 4, headerH / 2, 8, 0xffdcefe8, false, false);
                       }
+                      canvas.drawRect(x, y, x + catW, y + headerH, stroke);
                       x += catW;
                   }
-                  x = LEFT;
-                  canvas.drawRect(x, y, x + dateW, y + headerH, stroke);
-                  x += dateW;
-                  for (int i=0; i<categories.length(); i++) { canvas.drawRect(x, y, x + catW, y + headerH, stroke); x += catW; }
-
               }
 
-          private void drawReportTable(JSONObject data) {
+              private void drawReportTable(JSONObject data) {
                   Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
                   stroke.setColor(0xffc9d0cc); stroke.setStyle(Paint.Style.STROKE); stroke.setStrokeWidth(0.8f);
                   JSONArray categories = data.optJSONArray("categories");
                   JSONArray lessons = data.optJSONArray("lessons");
                   if (categories == null) categories = new JSONArray();
                   if (lessons == null) lessons = new JSONArray();
-                  int cols = categories.length() + 1;
                   float tableW = RIGHT - LEFT;
-                  float dateW = tableW * 0.27f;
+                  float dateW = tableW * 0.24f;
                   float catW = (tableW - dateW) / Math.max(1, categories.length());
-                  int headerH = 64;
-                  if (y + headerH + 65 > PAGE_H - 45) newPage();
+                  int headerH = 58;
+                  if (y + headerH + 76 > PAGE_H - 45) newPage();
                   drawReportTableHeader(categories, dateW, catW, headerH);
-                  // Reserve the header's vertical space before drawing the first date/data row.
                   y += headerH;
 
                   java.util.LinkedHashMap<String, java.util.List<JSONObject>> grouped = new java.util.LinkedHashMap<>();
@@ -534,32 +405,33 @@ jobs:
                       int maxEntries = 1;
                       for (int ci=0; ci<categories.length(); ci++) {
                           JSONObject cat = categories.optJSONObject(ci); String id = cat == null ? "" : cat.optString("id", "");
-                          int count=0; for (JSONObject lesson : dayLessons) if (id.equals(lesson.optString("categoryId",""))) count++;
+                          int count = 0;
+                          for (JSONObject lesson : dayLessons) if (id.equals(lesson.optString("categoryId", ""))) count++;
                           maxEntries = Math.max(maxEntries, count);
                       }
-                      int rowH = Math.max(68, maxEntries * 48 + 16);
+                      int rowH = Math.max(76, maxEntries * 72 + 12);
                       if (y + rowH > PAGE_H - 70) {
-                          newPage();
-                          y = 56;
-                          drawReportTableHeader(categories, dateW, catW, headerH);
-                          y += headerH;
+                          newPage(); y = 56;
+                          drawReportTableHeader(categories, dateW, catW, headerH); y += headerH;
                       }
                       float x = LEFT;
                       canvas.drawRect(x, y, x + dateW, y + rowH, stroke);
-                      drawCellText(formatReportDate(date), x, y, dateW, rowH, 10, 0xff222222, false, false);
+                      drawCellText(formatReportDate(date), x + 2, y + 2, dateW - 4, rowH - 4, 10, 0xff222222, false, false);
                       x += dateW;
                       for (int ci=0; ci<categories.length(); ci++) {
                           JSONObject cat = categories.optJSONObject(ci); String id = cat == null ? "" : cat.optString("id", "");
                           canvas.drawRect(x, y, x + catW, y + rowH, stroke);
-                          int entryY = y + 12;
+                          int entryY = y + 5;
                           for (JSONObject lesson : dayLessons) {
-                              if (!id.equals(lesson.optString("categoryId",""))) continue;
-                              String surah = lesson.optString("toSurah", lesson.optString("fromSurah", "-"));
-                              String ayah = lesson.optString("toAyah", lesson.optString("fromAyah", ""));
-                              drawCellText(surah + (ayah.isEmpty() ? "" : " · " + ayah), x + 3, entryY, catW - 6, 25, 10, 0xff00543f, true, true);
-                              String pageText = "Page " + lesson.optString("toPage", lesson.optString("fromPage", "-"));
-                              drawPill(pageText, x, entryY + 25, catW);
-                              entryY += 48;
+                              if (!id.equals(lesson.optString("categoryId", ""))) continue;
+                              String from = lesson.optString("fromSurah", "-") + (lesson.optString("fromAyah", "").isEmpty() ? "" : " · " + lesson.optString("fromAyah"));
+                              String to = lesson.optString("endedAt", "").isEmpty()
+                                  ? "Not completed"
+                                  : lesson.optString("toSurah", "-") + (lesson.optString("toAyah", "").isEmpty() ? "" : " · " + lesson.optString("toAyah"));
+                              String entry = "From: " + from + "\nPage " + lesson.optString("fromPage", "-")
+                                  + "\nTo: " + to + "\nPage " + (lesson.optString("endedAt", "").isEmpty() ? "-" : lesson.optString("toPage", "-"));
+                              drawCellText(entry, x + 3, entryY, catW - 6, 68, 8, 0xff00543f, false, true);
+                              entryY += 72;
                           }
                           x += catW;
                       }
@@ -805,7 +677,7 @@ jobs:
           PY
 
       - name: Configure cached Gradle dependencies and reliable Maven mirrors
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Configure Maven Central mirrors for every Android dependency scope
         shell: bash
@@ -941,7 +813,7 @@ jobs:
           du -h output/Hifz-Track-v3-Lite-v3.1.0.apk
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Hifz-Track-v3-Lite-v3.1.0-APK
           path: output/Hifz-Track-v3-Lite-v3.1.0.apk

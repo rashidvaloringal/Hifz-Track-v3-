@@ -1,33 +1,39 @@
-# Hifz-Track-v3 — ആദ്യം വായിക്കുക
+# Hifz Track V3 — Native Offline Android branch
 
-ഇത് പുതിയ `Hifz-Track-v3` GitHub repository-ക്കുള്ള source/build package ആണ്.
-പഴയ repository മാറ്റേണ്ടതില്ല. ZIP Extract ചെയ്ത് ഉള്ളിലെ ഫയലുകളും ഫോൾഡറുകളും
-repository root-ലേക്ക് upload ചെയ്യുക.
+ഈ branch: `react-native-migration`
 
-## ഫോണ്ടുകൾ ചേർക്കുക
-604 QCF Hafs V1 WOFF2 ഫയലുകളുള്ള ZIP-നെ repository root-ൽ കൃത്യമായി
-`qcf-v1-fonts.zip` എന്ന പേരിൽ upload ചെയ്യുക. GitHub Actions build സമയത്ത് അത്
-`www/fonts/qcf-v1/p1.woff2` … `p604.woff2` ആയി വേർതിരിച്ച് പരിശോധിക്കും.
-604 ഫയലുകളും ഇല്ലെങ്കിൽ build പരാജയപ്പെടും.
+നിലവിലുള്ള `integration-mainline` UI/UX അടിസ്ഥാനമാക്കി Native Android സൗകര്യങ്ങൾ ചേർക്കുന്ന development branch ആണ് ഇത്. `main`, `integration-mainline` മാറ്റേണ്ടതില്ല.
 
-## Mishary Alafasy
-ഡാറ്റാബേസ്: `www/data/mishari_alafasy_sura.db` (യഥാർത്ഥ പേര് നിലനിർത്തി).
-MP3 ഫയലുകൾ ഈ repository-യിൽ ഇല്ല. നിർദ്ദേശിച്ച ഫോണിലെ ഫോൾഡർ:
-`Hifz-Track-v3/Audio/Mishary-Alafasy/`.
+## ആദ്യമായി ആപ്പ് തുറക്കുമ്പോൾ
+Android ഒരു parent folder തിരഞ്ഞെടുക്കാൻ ചോദിക്കും (ഉദാ. Internal Storage → Documents). അതിന് ശേഷം app സ്വയം ഈ ഫോൾഡർ ഘടന സൃഷ്ടിക്കും:
 
-## Startup
-ആദ്യമായി Quran CSV data തയ്യാറാക്കുമ്പോൾ മാത്രം setup screen കാണും.
-പിന്നീട് app നേരിട്ട് തുറക്കും; ശേഷിക്കുന്ന fonts online ലഭ്യമെങ്കിൽ background-ൽ തയ്യാറാകും.
-നഷ്ടപ്പെട്ട fonts അടുത്ത online launch-ൽ വീണ്ടും ശ്രമിക്കും.
+```
+HifzTrack/
+├── Audio/
+├── Backup/
+├── StudentPhotos/
+├── Reports/
+└── Database/
+```
 
-## Build
-GitHub → Actions → Build Hifz Track V3 Android APK → Run workflow.
-വിജയിച്ചാൽ workflow artifact-ൽ debug APK ലഭിക്കും.
+MP3 ഫയലുകൾ `HifzTrack/Audio`-ലേക്ക് നേരിട്ട് പകർത്തുക. വേറെ audio folder തിരഞ്ഞെടുക്കേണ്ടതില്ല.
 
-## നിലവിലെ പരിധികൾ
-- ഇത് source package ആണ്; compiled APK അല്ല.
-- 604 font binaries വേറിട്ട് `qcf-v1-fonts.zip` ആയി upload ചെയ്യണം.
-- Mishary MP3 shared-storage folder സ്വയം സൃഷ്ടിക്കൽ, Android 7-ൽ permission നിലനിർത്തൽ,
-  MP3 scan/playback എന്നിവയ്ക്കുള്ള native SAF integration ഇനിയും പൂർത്തിയാക്കിയിട്ടില്ല.
-- പഴയ app-ലെ features source-ൽ നിലനിൽക്കുന്നു; എല്ലാം offline പ്രവർത്തിക്കുന്നു എന്ന് device test ചെയ്തിട്ടില്ല.
-- Android 7.0 (API 24) physical device test നിർബന്ധമാണ്.
+## ഡാറ്റ നഷ്ടപ്പെടാതിരിക്കാൻ
+വിദ്യാർത്ഥികൾ, assignments, page positions, lessons, marks, drawings, settings എന്നിവ `HifzTrack/Backup/HifzTrack-latest.json` ആയി സ്വയം ബാക്കപ്പ് ചെയ്യും. ഫോട്ടോകൾ `HifzTrack/StudentPhotos`-ൽ സൂക്ഷിക്കും.
+
+App uninstall ചെയ്താലും ഈ public storage folder സാധാരണയായി നിലനിൽക്കും. എന്നാൽ Android സുരക്ഷാ കാരണങ്ങളാൽ reinstall കഴിഞ്ഞ് അതേ `HifzTrack` ഫോൾഡർ വീണ്ടും തിരഞ്ഞെടുക്കണം; permission കിട്ടിയാൽ app backup സ്വയം restore ചെയ്യും. ആദ്യ folder picker റദ്ദാക്കിയാൽ പിന്നീട് Settings → Data വഴി സജ്ജീകരിക്കാം.
+
+## Offline audio file names
+- ഓരോ ആയത്തിനും: `001001.mp3`, `001002.mp3` …
+- ഓരോ സൂറത്തിനും: `001.mp3` … `114.mp3`
+
+MP3 ഫയലുകൾ APK-യിൽ ഉൾപ്പെടുത്തിയിട്ടില്ല; നിങ്ങൾ Audio ഫോൾഡറിലേക്ക് പകർത്തണം.
+
+## Fullscreen
+Fullscreen-ലും Select (Play / Lesson), marking tools, page navigation controls എന്നിവ ലഭ്യമാകും.
+
+## Build / test
+GitHub → Actions → **Build Hifz Track V3 Lite APK**. Build വിജയിച്ചതുകൊണ്ട് മാത്രം ഉപകരണത്തിൽ എല്ലാം ശരിയാണെന്ന് ഉറപ്പില്ല. React shell നിലവിൽ legacy JavaScript runtime തന്നെയാണ് mount ചെയ്യുന്നത്; ഇത് പൂർണ്ണ React Native rewrite അല്ല. യഥാർത്ഥ Android ഉപകരണത്തിൽ folder setup, backup/restore, uninstall/reinstall, audio, fullscreen, PDF, airplane mode എന്നിവ പരിശോധിക്കണം.
+
+## നിലവിലെ പരിഹാരങ്ങളുടെ പരിശോധനാ കുറിപ്പ്
+Storage, Audio, lesson boundary, build workflow എന്നിവയുടെ കോഡ് ഈ branch-ൽ പുതുക്കിയിട്ടുണ്ട്. Android Actions build വിജയിച്ചാലും താഴെപ്പറയുന്നവ യഥാർത്ഥ ഉപകരണത്തിൽ പരിശോധിച്ച ശേഷമേ പൂർണ്ണമായി സ്ഥിരീകരിക്കൂ: ആദ്യ folder permission, app restart കഴിഞ്ഞുള്ള folder access, per-ayah MP3 playback, per-surah timing, backup/restore, fullscreen, PDF, airplane mode. Daily Class Board എന്ന പ്രത്യേക ഫീച്ചർ നിലവിലെ branch-ലും main branch-ലും കണ്ടെത്തിയിട്ടില്ല; അതിന്റെ പഴയ source/പ്രവർത്തനരീതി ലഭ്യമല്ലാതെ അതിനെ നിലവിലുള്ള ഫീച്ചറായി പുനഃസ്ഥാപിച്ചതായി പറയാനാവില്ല.

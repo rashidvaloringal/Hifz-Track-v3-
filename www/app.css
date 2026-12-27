@@ -161,8 +161,11 @@ input, select, textarea { font:inherit; outline:none; }
 
 .ayah-mark { display:inline-block; cursor:pointer; padding:0 2px; border-radius:5px; transition:all 0.15s; font-family:'Amiri',serif; }
 .ayah-mark:hover { background:rgba(197,160,89,0.25); }
-.ayah-mark.lesson-start { background:rgba(22,163,74,0.25); box-shadow:0 0 0 1.5px var(--success); }
-.ayah-mark.lesson-end { background:rgba(220,38,38,0.25); box-shadow:0 0 0 1.5px var(--danger); }
+.ayah-mark.lesson-start, .ayah-mark.lesson-end { background:transparent !important; box-shadow:none !important; }
+/* Red lesson brackets sit beside the first/last ayah word without taking text space. */
+.ayah-mark.lesson-start-edge, .ayah-mark.lesson-end-edge { position:relative; }
+.ayah-mark.lesson-start-edge::before { content:"["; position:absolute; right:-0.22em; top:50%; transform:translateY(-50%); color:#dc2626; font-family:Arial,sans-serif; font-size:0.82em; font-weight:700; line-height:1; pointer-events:none; }
+.ayah-mark.lesson-end-edge::after { content:"]"; position:absolute; left:-0.22em; top:50%; transform:translateY(-50%); color:#dc2626; font-family:Arial,sans-serif; font-size:0.82em; font-weight:700; line-height:1; pointer-events:none; }
 
 /* PENCIL CANVAS OVERLAY */
 .pencil-canvas {
@@ -570,3 +573,88 @@ body.app-fullscreen .mushaf-sheet {
 }
 
 body.app-fullscreen .menu { z-index:1180; }
+
+
+/* Settings is a normal full-screen app page, not a bottom sheet over the Mushaf.
+   The reader DOM, tool dock, menu IDs and all legacy handlers stay unchanged. */
+.sheet-scrim { z-index:1200; background:var(--app-bg); backdrop-filter:none; }
+.sheet-scrim.open { opacity:1; }
+.sheet-panel {
+  position:fixed; inset:0; bottom:auto; left:0; transform:translateY(100%);
+  width:100%; max-width:none; max-height:none; height:100%; height:100dvh;
+  border:0; border-radius:0; background:var(--app-bg); box-shadow:none;
+  z-index:1210; overflow:hidden;
+}
+.sheet-scrim.open .sheet-panel { transform:translateY(0); }
+.sheet-head {
+  min-height:58px; padding:10px 18px; background:var(--surface-1);
+  border-bottom:1px solid var(--border-1);
+}
+.sheet-head h3 { font-size:17px; color:var(--text-1); }
+.sheet-head .close-x {
+  width:auto; min-width:76px; height:38px; padding:0 12px;
+  border:1px solid var(--border-2); border-radius:9px;
+}
+.sheet-tabs {
+  width:100%; background:var(--surface-1); border-bottom:1px solid var(--border-1);
+  scrollbar-width:thin;
+}
+.sheet-tab { padding:10px 14px; font-size:12px; border-radius:8px; }
+.sheet-tab.active { background:var(--surface-2); color:var(--gold-400); box-shadow:inset 0 -2px var(--gold-500); }
+.sheet-body { background:var(--app-bg); padding:22px clamp(16px,3vw,36px) calc(28px + env(safe-area-inset-bottom)); }
+@media (min-width:900px) {
+  .sheet-panel {
+    display:grid; grid-template-columns:240px minmax(0,1fr);
+    grid-template-rows:64px minmax(0,1fr);
+  }
+  .sheet-head { grid-column:1 / -1; grid-row:1; }
+  .sheet-tabs {
+    grid-column:1; grid-row:2; display:flex; flex-direction:column;
+    align-items:stretch; gap:4px; padding:18px 12px;
+    border-bottom:0; border-right:1px solid var(--border-1); overflow-y:auto;
+  }
+  .sheet-tab { text-align:left; justify-content:flex-start; min-height:42px; }
+  .sheet-body { grid-column:2; grid-row:2; min-width:0; overflow-y:auto; }
+}
+@media (max-width:899px) {
+  .sheet-panel { display:flex; flex-direction:column; }
+  .sheet-tabs { display:flex; flex:0 0 auto; overflow-x:auto; }
+  .sheet-body { flex:1; min-height:0; overflow-y:auto; }
+}
+@media (max-width:600px) {
+  .sheet-head { min-height:54px; padding:8px 12px; }
+  .sheet-body { padding:16px 13px calc(24px + env(safe-area-inset-bottom)); }
+  .sheet-tab { min-height:42px; padding:9px 12px; }
+}
+
+/* Settings navigation: vertically scrollable on phones and tablets; no horizontal tab strip. */
+@media (max-width:899px) {
+  .sheet-tabs { display:flex; flex:0 0 auto; flex-direction:column; align-items:stretch; gap:5px; max-height:34dvh; overflow-x:hidden; overflow-y:auto; padding:10px 12px; border-bottom:1px solid var(--border-1); }
+  .sheet-tab { width:100%; min-height:44px; flex:0 0 auto; display:flex; align-items:center; justify-content:flex-start; text-align:left; white-space:normal; padding:11px 14px; border-radius:10px; }
+  .sheet-tab.active { box-shadow:inset 3px 0 var(--gold-500); }
+  .sheet-body { min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+}
+@media (min-width:900px) {
+  .sheet-tabs { overflow-y:auto; overflow-x:hidden; }
+}
+.settings-help { color:var(--text-2); font-size:12px; line-height:1.7; margin:4px 0 14px; }
+.language-options { display:flex; flex-direction:column; gap:8px; }
+.language-option { display:flex; align-items:center; gap:12px; padding:13px 14px; border:1px solid var(--border-2); border-radius:11px; background:var(--surface-2); cursor:pointer; }
+.language-option:has(input:checked) { border-color:var(--gold-500); background:rgba(197,160,89,.09); }
+.language-option input { width:18px; height:18px; accent-color:var(--gold-500); }
+.language-option span { display:flex; flex-direction:column; gap:3px; }
+.language-option strong { font-size:13px; color:var(--text-1); }
+.language-option small { font-size:11px; color:var(--text-3); }
+/* Arabic interface direction does not alter the Quran's own page layout. */
+html[dir="rtl"] body { direction:rtl; }
+.book-spread { transform-origin:right center; }
+.book-spread.page-turn-next { transform-origin:right center; }
+.book-spread.page-turn-prev { transform-origin:left center; }
+@keyframes mushafTurnNext {
+  0% { opacity:.78; transform:perspective(1200px) translateX(-18px) rotateY(-7deg); }
+  100% { opacity:1; transform:perspective(1200px) translateX(0) rotateY(0); }
+}
+@keyframes mushafTurnPrev {
+  0% { opacity:.78; transform:perspective(1200px) translateX(18px) rotateY(7deg); }
+  100% { opacity:1; transform:perspective(1200px) translateX(0) rotateY(0); }
+}
