@@ -163,6 +163,10 @@ input, select, textarea { font:inherit; outline:none; }
 .ayah-mark:hover { background:rgba(197,160,89,0.25); }
 .ayah-mark.lesson-start { background:rgba(22,163,74,0.25); box-shadow:0 0 0 1.5px var(--success); }
 .ayah-mark.lesson-end { background:rgba(220,38,38,0.25); box-shadow:0 0 0 1.5px var(--danger); }
+/* Persistent lesson range brackets: [ marks the first word, ] the last word. */
+.word.lesson-boundary-start::before { content:'['; color:var(--success); font-family:Arial,sans-serif; font-weight:800; font-size:1.2em; margin-inline-end:2px; }
+.word.lesson-boundary-end::after { content:']'; color:var(--danger); font-family:Arial,sans-serif; font-weight:800; font-size:1.2em; margin-inline-start:2px; }
+
 
 /* PENCIL CANVAS OVERLAY */
 .pencil-canvas {
