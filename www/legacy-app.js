@@ -206,7 +206,7 @@ const Ingest = {
       if (p.length < 8) continue;
       const id = Number(p[3]);
       if (!id) continue;
-      batch.push({ id, surah:Number(p[0]), ayah:Number(p[1]), uthmani:p[4]||"", indopak:p[6]||p[5]||p[4]||"", dk_indopak:p[7]||p[6]||p[4]||"", qpc_v1:p[8]||p[4]||"" });
+      batch.push({ id, surah:Number(p[0]), ayah:Number(p[1]), uthmani:p[4]||"", indopak:p[6]||p[5]||p[4]||"", dk_indopak:p[7]||p[6]||p[4]||"", qpc_v1:p[8]||p[4]||"", isAyahMarker:p[12]==="1" });
       if (batch.length >= 4000) { await DB.putMany("words", batch); done += batch.length; batch = []; onProgress?.(done/total*100); await U.sleep(); }
     }
     if (batch.length) await DB.putMany("words", batch);
@@ -1544,9 +1544,10 @@ const Reader = {
       const verseKey = w.surah + ":" + w.ayah;
       let cls = "word ayah-mark";
       if (isJ) cls += " jalalah";
+      if (w.isAyahMarker) cls += " ayah-number-marker";
       const style = isQcf ? "font-family:'" + fontName + "','Amiri',serif;" : "";
       html += '<span class="' + cls + '" style="' + style + '" ' +
-        'data-word="' + w.id + '" data-verse="' + verseKey + '" data-page="' + pageNum + '" ' +
+        'data-word="' + w.id + '" data-verse="' + verseKey + '" data-ayah-marker="' + (w.isAyahMarker ? "1" : "0") + '" data-page="' + pageNum + '" ' +
         'onclick="Reader.wordClick(event, this)">' + U.esc(text) + '</span>';
     }
     return html;
@@ -1641,33 +1642,33 @@ const Reader = {
   applyLessonBoundariesToSheet(side) {
     const box = document.getElementById("lines" + side);
     if (!box) return;
-    box.querySelectorAll(".ayah-mark").forEach(el => el.classList.remove("lesson-start", "lesson-end", "lesson-start-edge", "lesson-end-edge"));
+    // Lesson boundaries belong on the Mushaf ayah-number ornament only.
+    // Never style Quran words themselves: normal marking and selection stay clear.
+    box.querySelectorAll(".ayah-number-marker").forEach(el =>
+      el.classList.remove("lesson-start-marker", "lesson-end-marker")
+    );
     const markAyah = (surahName, ayah, className) => {
       const surahNumber = SURAH_NAMES.indexOf(String(surahName || ""));
       const ayahNumber = Number(ayah);
       if (surahNumber < 1 || ayahNumber < 1) return;
       const key = surahNumber + ":" + ayahNumber;
-      const words = box.querySelectorAll('.ayah-mark[data-verse="' + key + '"]');
-      words.forEach(el => el.classList.add(className));
-      if (words.length) {
-        if (className === "lesson-start") words[0].classList.add("lesson-start-edge");
-        if (className === "lesson-end") words[words.length - 1].classList.add("lesson-end-edge");
-      }
+      const marker = box.querySelector('.ayah-number-marker[data-verse="' + key + '"]');
+      if (marker) marker.classList.add(className);
     };
     const active = Lesson.active();
     if (active && active.studentId === State.currentStudentId && active.mushafId === State.currentMushaf) {
-      markAyah(active.fromSurah, active.fromAyah, "lesson-start");
-      if (active.toSurah && active.toAyah) markAyah(active.toSurah, active.toAyah, "lesson-end");
+      markAyah(active.fromSurah, active.fromAyah, "lesson-start-marker");
+      if (active.toSurah && active.toAyah) markAyah(active.toSurah, active.toAyah, "lesson-end-marker");
     } else {
       const completed = State.lessons
         .filter(l => l.studentId === State.currentStudentId && l.mushafId === State.currentMushaf && (l.lessonDate || l.endedDate) === State.selectedLessonDate && l.endedAt)
         .sort((a, b) => String(b.endedAt).localeCompare(String(a.endedAt)))[0];
       if (completed) {
-        markAyah(completed.fromSurah, completed.fromAyah, "lesson-start");
-        markAyah(completed.toSurah, completed.toAyah, "lesson-end");
+        markAyah(completed.fromSurah, completed.fromAyah, "lesson-start-marker");
+        markAyah(completed.toSurah, completed.toAyah, "lesson-end-marker");
       }
     }
-    if (State.lastBoundary) markAyah(State.lastBoundary.surah, State.lastBoundary.ayah, "lesson-end");
+    if (State.lastBoundary) markAyah(State.lastBoundary.surah, State.lastBoundary.ayah, "lesson-end-marker");
   },
 
   patchWord(wordId) {
