@@ -34,3 +34,6 @@ Fullscreen-ലും Select (Play / Lesson), marking tools, page navigation cont
 
 ## Build / test
 GitHub → Actions → **Build Hifz Track V3 Lite APK**. Build വിജയിച്ചതുകൊണ്ട് മാത്രം ഉപകരണത്തിൽ എല്ലാം ശരിയാണെന്ന് ഉറപ്പില്ല. React shell നിലവിൽ legacy JavaScript runtime തന്നെയാണ് mount ചെയ്യുന്നത്; ഇത് പൂർണ്ണ React Native rewrite അല്ല. യഥാർത്ഥ Android ഉപകരണത്തിൽ folder setup, backup/restore, uninstall/reinstall, audio, fullscreen, PDF, airplane mode എന്നിവ പരിശോധിക്കണം.
+
+## നിലവിലെ പരിഹാരങ്ങളുടെ പരിശോധനാ കുറിപ്പ്
+Storage, Audio, lesson boundary, build workflow എന്നിവയുടെ കോഡ് ഈ branch-ൽ പുതുക്കിയിട്ടുണ്ട്. Android Actions build വിജയിച്ചാലും താഴെപ്പറയുന്നവ യഥാർത്ഥ ഉപകരണത്തിൽ പരിശോധിച്ച ശേഷമേ പൂർണ്ണമായി സ്ഥിരീകരിക്കൂ: ആദ്യ folder permission, app restart കഴിഞ്ഞുള്ള folder access, per-ayah MP3 playback, per-surah timing, backup/restore, fullscreen, PDF, airplane mode. Daily Class Board എന്ന പ്രത്യേക ഫീച്ചർ നിലവിലെ branch-ലും main branch-ലും കണ്ടെത്തിയിട്ടില്ല; അതിന്റെ പഴയ source/പ്രവർത്തനരീതി ലഭ്യമല്ലാതെ അതിനെ നിലവിലുള്ള ഫീച്ചറായി പുനഃസ്ഥാപിച്ചതായി പറയാനാവില്ല.
