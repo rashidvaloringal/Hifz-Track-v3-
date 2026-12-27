@@ -20,7 +20,8 @@ const DEFAULT_SETTINGS = {
     { id:"amokhta", name:"أموخته سبق", label:"Old Lesson" }
   ],
   report: { title:"HIFZ PROGRESS REPORT", dateFormat:"DD-MM-YYYY", teacherSignature:true },
-  audio: { reciter:"Alafasy_128kbps", enabled:false }
+  audio: { reciter:"Alafasy_128kbps", enabled:false },
+  language: "en"
 };
 
 const State = {
@@ -406,6 +407,82 @@ const PWA = {
 };
 window.PWA = PWA;
 
+/* ===== Lightweight offline interface localization =====
+   Quran text and user-entered content are deliberately excluded. */
+const I18n = {
+  dictionaries: {
+    ml: {
+      "Settings":"ക്രമീകരണങ്ങൾ","Students":"വിദ്യാർത്ഥികൾ","Mushaf Display":"മുസ്ഹഫ് ക്രമീകരണം","Institution":"സ്ഥാപനം","Lesson Categories":"പാഠ വിഭാഗങ്ങൾ","Report Settings":"റിപ്പോർട്ട് ക്രമീകരണം","Audio Settings":"ഓഡിയോ ക്രമീകരണം","Data & Sync":"ഡാറ്റയും സിങ്കും","Language":"ഭാഷ","About Al-Halaqah":"ആപ്പിനെക്കുറിച്ച്",
+      "Student Management":"വിദ്യാർത്ഥി നിയന്ത്രണം","Add New Student":"പുതിയ വിദ്യാർത്ഥിയെ ചേർക്കുക","Institution Information":"സ്ഥാപന വിവരങ്ങൾ","Institution Name":"സ്ഥാപനത്തിന്റെ പേര്","Run By":"നടത്തുന്നത്","Address":"വിലാസം","Phone":"ഫോൺ","Teacher":"അധ്യാപകൻ","Department":"വിഭാഗം","Save Institution":"സ്ഥാപന വിവരങ്ങൾ സംരക്ഷിക്കുക",
+      "Lesson Categories":"പാഠ വിഭാഗങ്ങൾ","Add as many as needed.":"ആവശ്യാനുസരണം പാഠ വിഭാഗങ്ങൾ ചേർക്കാം.","Arabic Name":"അറബി പേര്","Display Label":"പ്രദർശന പേര്","Add Category":"വിഭാഗം ചേർക്കുക","Lesson Behaviour":"പാഠ ക്രമീകരണം","Show lesson brackets for other categories":"മറ്റ് പാഠങ്ങളിലും അടയാളങ്ങൾ കാണിക്കുക","Lesson Start":"പാഠത്തിന്റെ ആരംഭം","Lesson End":"പാഠത്തിന്റെ അവസാനം","Save Lesson Settings":"പാഠ ക്രമീകരണങ്ങൾ സംരക്ഷിക്കുക",
+      "Report Title":"റിപ്പോർട്ട് തലക്കെട്ട്","Date Format":"തീയതി രൂപം","Teacher Signature":"അധ്യാപകന്റെ ഒപ്പ്","Save Report Settings":"റിപ്പോർട്ട് ക്രമീകരണങ്ങൾ സംരക്ഷിക്കുക","Reciter":"ഖാരിഅ്","Save Audio Settings":"ഓഡിയോ ക്രമീകരണം സംരക്ഷിക്കുക",
+      "App Language":"ആപ്പിന്റെ ഭാഷ","Choose the language used for the application interface. Quran text remains unchanged.":"ആപ്പിന്റെ മെനുകളും നിയന്ത്രണങ്ങളും കാണിക്കേണ്ട ഭാഷ തിരഞ്ഞെടുക്കുക. ഖുർആൻ എഴുത്തിൽ മാറ്റമുണ്ടാകില്ല.","Default language":"സ്വതവേയുള്ള ഭാഷ","Malayalam":"മലയാളം","Arabic · Right-to-left interface":"അറബി · വലത്തുനിന്ന് ഇടത്തോട്ട്","Save":"സംരക്ഷിക്കുക","Cancel":"റദ്ദാക്കുക","Remove":"നീക്കം ചെയ്യുക","Back":"തിരികെ","Next":"അടുത്തത്","Previous":"മുമ്പത്തേത്","Audio":"ഓഡിയോ","Data":"ഡാറ്റ",
+      "Quran Font Size":"ഖുർആൻ അക്ഷര വലിപ്പം","Mushaf Page Zoom":"മുസ്ഹഫ് പേജ് സൂം","Save Display Settings":"പ്രദർശന ക്രമീകരണങ്ങൾ സംരക്ഷിക്കുക","Reset page zoom":"സൂം പുനഃസജ്ജമാക്കുക","Reset to Recommended Size":"ശുപാർശ ചെയ്ത വലിപ്പത്തിലേക്ക് മാറ്റുക","Tablet Layout":"ടാബ്‌ലെറ്റ് ക്രമീകരണം",
+      "Progress Report":"പുരോഗതി റിപ്പോർട്ട്","Lesson History":"പാഠ ചരിത്രം","Backup":"ബാക്കപ്പ്","Restore":"പുനഃസ്ഥാപിക്കുക","About":"വിവരം","Features":"സവിശേഷതകൾ","Technical":"സാങ്കേതിക വിവരങ്ങൾ"
+    },
+    ar: {
+      "Settings":"الإعدادات","Students":"الطلاب","Mushaf Display":"إعدادات المصحف","Institution":"المؤسسة","Lesson Categories":"فئات الدروس","Report Settings":"إعدادات التقرير","Audio Settings":"إعدادات الصوت","Data & Sync":"البيانات والمزامنة","Language":"اللغة","About Al-Halaqah":"حول الحلقة",
+      "Student Management":"إدارة الطلاب","Add New Student":"إضافة طالب جديد","Institution Information":"معلومات المؤسسة","Institution Name":"اسم المؤسسة","Run By":"بإدارة","Address":"العنوان","Phone":"الهاتف","Teacher":"المعلم","Department":"القسم","Save Institution":"حفظ معلومات المؤسسة",
+      "Add as many as needed.":"يمكنك إضافة الفئات حسب الحاجة.","Arabic Name":"الاسم بالعربية","Display Label":"اسم العرض","Add Category":"إضافة فئة","Lesson Behaviour":"إعدادات الدرس","Show lesson brackets for other categories":"إظهار علامات الدرس للفئات الأخرى","Lesson Start":"بداية الدرس","Lesson End":"نهاية الدرس","Save Lesson Settings":"حفظ إعدادات الدرس",
+      "Report Title":"عنوان التقرير","Date Format":"تنسيق التاريخ","Teacher Signature":"توقيع المعلم","Save Report Settings":"حفظ إعدادات التقرير","Reciter":"القارئ","Save Audio Settings":"حفظ إعدادات الصوت",
+      "App Language":"لغة التطبيق","Choose the language used for the application interface. Quran text remains unchanged.":"اختر لغة واجهة التطبيق. يبقى نص القرآن الكريم دون تغيير.","Default language":"اللغة الافتراضية","Malayalam":"المالايالامية","Arabic · Right-to-left interface":"العربية · واجهة من اليمين إلى اليسار","Save":"حفظ","Cancel":"إلغاء","Remove":"حذف","Back":"رجوع","Next":"التالي","Previous":"السابق","Audio":"الصوت","Data":"البيانات",
+      "Quran Font Size":"حجم خط القرآن","Mushaf Page Zoom":"تكبير صفحة المصحف","Save Display Settings":"حفظ إعدادات العرض","Reset page zoom":"إعادة ضبط التكبير","Reset to Recommended Size":"استعادة الحجم المقترح","Tablet Layout":"تخطيط الجهاز اللوحي",
+      "Progress Report":"تقرير التقدم","Lesson History":"سجل الدروس","Backup":"نسخ احتياطي","Restore":"استعادة","About":"حول","Features":"الميزات","Technical":"معلومات تقنية"
+    }
+  },
+  language() { return State.settings?.language || "en"; },
+  translate(value, lang=this.language()) {
+    if (!value || lang === "en") return value;
+    const trimmed = value.trim();
+    for (const dict of Object.values(this.dictionaries)) {
+      const english = Object.keys(dict).find(key => dict[key] === trimmed);
+      if (english) return dict[english];
+    }
+    const dict = this.dictionaries[lang] || {};
+    const translated = dict[trimmed];
+    if (!translated) return value;
+    return value.replace(trimmed, translated);
+  },
+  apply() {
+    const lang = this.language();
+    const root = document.documentElement;
+    root.lang = lang === "ml" ? "ml" : lang;
+    root.dir = lang === "ar" ? "rtl" : "ltr";
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+      const parent = node.parentElement;
+      if (!parent || parent.closest(".mushaf-sheet,[data-quran-text],script,style")) continue;
+      node.nodeValue = this.translate(node.nodeValue, lang);
+    }
+    document.querySelectorAll("[placeholder],[title],[aria-label]").forEach(el => {
+      for (const attr of ["placeholder","title","aria-label"]) {
+        const value = el.getAttribute(attr);
+        if (value) el.setAttribute(attr, this.translate(value, lang));
+      }
+    });
+    document.querySelectorAll('input[name="appLanguage"]').forEach(input => input.checked = input.value === lang);
+  },
+  async change(lang) {
+    if (!["en","ml","ar"].includes(lang)) return;
+    State.settings.language = lang;
+    await Settings.save();
+    this.apply();
+    U.toast(lang === "ml" ? "ഭാഷ മാറ്റി" : lang === "ar" ? "تم تغيير اللغة" : "Language updated");
+  },
+  start() {
+    this.apply();
+    if (this.observer) this.observer.disconnect();
+    this.observer = new MutationObserver(() => {
+      if (this.pending) return;
+      this.pending = true;
+      requestAnimationFrame(() => { this.pending = false; this.apply(); });
+    });
+    this.observer.observe(document.body, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","title","aria-label"]});
+  }
+};
+
 /* ===== Settings ===== */
 const Settings = {
   async load() {
@@ -433,12 +510,13 @@ const Settings = {
   tab(name) {
     document.querySelectorAll(".sheet-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
     document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.dataset.pane === name));
-    const titles = { students:"Students", reader:"Mushaf Display", institution:"Institution", categories:"Lesson Categories", report:"Report Settings", audio:"Audio Settings", data:"Data & Sync", about:"About Al-Halaqah" };
+    const titles = { students:"Students", reader:"Mushaf Display", institution:"Institution", categories:"Lesson Categories", report:"Report Settings", audio:"Audio Settings", data:"Data & Sync", language:"Language", about:"About Al-Halaqah" };
     document.getElementById("sheetTitle").textContent = titles[name] || "Settings";
     if (name === "categories") {
       const option = document.getElementById("showBracketsForOtherCategories");
       if (option) option.checked = State.settings.lesson?.showBracketsForOtherCategories === true;
     }
+    if (name === "language") I18n.apply();
   },
   renderFont() {
     const value = Number(State.settings.reader?.fontScale || 1.18);
@@ -517,6 +595,7 @@ const Settings = {
     if ($("lessonStartMode")) $("lessonStartMode").value = s.lesson.start || "optional";
     if ($("lessonEndMode")) $("lessonEndMode").value = s.lesson.end || "required";
     if ($("audioReciter")) $("audioReciter").value = s.audio.reciter || "Alafasy_128kbps";
+    if (s.language && !["en","ml","ar"].includes(s.language)) s.language = "en";
     this.renderCategories();
     this.applyFont(s.reader?.fontScale || 1.18);
     const zoom = Number(s.reader?.zoomScale || 1);
@@ -2352,6 +2431,7 @@ const App = {
     Menus.updateStudentPill();
     Menus.updateLessonPill();
     AudioPlayer.syncUI();
+    I18n.start();
     if (State.quranReady) await Reader.render();
   }
 };
