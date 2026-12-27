@@ -13,7 +13,7 @@ function surahAyahCount(n) { return SURAH_AYAH_COUNT[n] || 0; }
 const DEFAULT_SETTINGS = {
   institution: { name:"NOORUL HIDAYA HIFZUL QURAN COLLEGE", runBy:"Noorul Hidaya Islamic Center", address:"", phone:"", teacher:"", department:"Hifz Department" },
   reader: { defaultMushaf:"madani", defaultPage:1, fontScale:1.18, zoomScale:1 },
-  lesson: { start:"optional", end:"required" },
+  lesson: { start:"optional", end:"required", showBracketsForOtherCategories:false },
   categories: [
     { id:"sabaq", name:"سبق", label:"New Lesson" },
     { id:"juz", name:"جزء سبق", label:"Juz" },
@@ -435,6 +435,10 @@ const Settings = {
     document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.dataset.pane === name));
     const titles = { students:"Students", reader:"Mushaf Display", institution:"Institution", categories:"Lesson Categories", report:"Report Settings", audio:"Audio Settings", data:"Data & Sync", about:"About Al-Halaqah" };
     document.getElementById("sheetTitle").textContent = titles[name] || "Settings";
+    if (name === "categories") {
+      const option = document.getElementById("showBracketsForOtherCategories");
+      if (option) option.checked = State.settings.lesson?.showBracketsForOtherCategories === true;
+    }
   },
   renderFont() {
     const value = Number(State.settings.reader?.fontScale || 1.18);
@@ -548,8 +552,11 @@ const Settings = {
   async saveLessonSettings() {
     State.settings.lesson.start = document.getElementById("lessonStartMode").value;
     State.settings.lesson.end = document.getElementById("lessonEndMode").value;
+    State.settings.lesson.showBracketsForOtherCategories = !!document.getElementById("showBracketsForOtherCategories")?.checked;
     await this.save();
-    U.toast("Saved");
+    Reader.applyLessonBoundariesToSheet("Right");
+    Reader.applyLessonBoundariesToSheet("Left");
+    U.toast("Lesson settings saved");
   },
   async saveAudio() {
     State.settings.audio.reciter = document.getElementById("audioReciter").value;
@@ -1686,11 +1693,14 @@ const Reader = {
   applyLessonBoundariesToSheet(side) {
     const box = document.getElementById("lines" + side);
     if (!box) return;
-    // Mark the first/last Quran word of the selected ayah. CSS draws
-    // non-layout red square brackets beside the words, never on the ayah number.
     box.querySelectorAll(".lesson-start-edge, .lesson-end-edge").forEach(el =>
       el.classList.remove("lesson-start-edge", "lesson-end-edge")
     );
+    const shouldShow = lesson => {
+      if (!lesson) return false;
+      const newLesson = lesson.categoryId === "sabaq" || lesson.categoryName === "سبق";
+      return newLesson || State.settings.lesson?.showBracketsForOtherCategories === true;
+    };
     const markAyah = (surahName, ayah, edgeClass) => {
       const surahNumber = SURAH_NAMES.indexOf(String(surahName || ""));
       const ayahNumber = Number(ayah);
@@ -1698,23 +1708,22 @@ const Reader = {
       const key = surahNumber + ":" + ayahNumber;
       const words = Array.from(box.querySelectorAll('.word[data-verse="' + key + '"]'));
       if (!words.length) return;
-      const target = edgeClass === "lesson-start-edge" ? words[0] : words[words.length - 1];
-      target.classList.add(edgeClass);
+      (edgeClass === "lesson-start-edge" ? words[0] : words[words.length - 1]).classList.add(edgeClass);
     };
     const active = Lesson.active();
-    if (active && active.studentId === State.currentStudentId && active.mushafId === State.currentMushaf) {
+    if (active && active.studentId === State.currentStudentId && active.mushafId === State.currentMushaf && shouldShow(active)) {
       markAyah(active.fromSurah, active.fromAyah, "lesson-start-edge");
       if (active.toSurah && active.toAyah) markAyah(active.toSurah, active.toAyah, "lesson-end-edge");
     } else {
       const completed = State.lessons
-        .filter(l => l.studentId === State.currentStudentId && l.mushafId === State.currentMushaf && (l.lessonDate || l.endedDate) === State.selectedLessonDate && l.endedAt)
+        .filter(l => l.studentId === State.currentStudentId && l.mushafId === State.currentMushaf && (l.lessonDate || l.endedDate) === State.selectedLessonDate && l.endedAt && shouldShow(l))
         .sort((a, b) => String(b.endedAt).localeCompare(String(a.endedAt)))[0];
       if (completed) {
         markAyah(completed.fromSurah, completed.fromAyah, "lesson-start-edge");
         markAyah(completed.toSurah, completed.toAyah, "lesson-end-edge");
       }
     }
-    if (State.lastBoundary) markAyah(State.lastBoundary.surah, State.lastBoundary.ayah, "lesson-end-edge");
+    if (State.lastBoundary && shouldShow(active)) markAyah(State.lastBoundary.surah, State.lastBoundary.ayah, "lesson-end-edge");
   },
 
   patchWord(wordId) {
