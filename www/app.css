@@ -647,7 +647,6 @@ body.app-fullscreen .menu { z-index:1180; }
 .language-option small { font-size:11px; color:var(--text-3); }
 /* Arabic interface direction does not alter the Quran's own page layout. */
 html[dir="rtl"] body { direction:rtl; }
-html[dir="rtl"] .mushaf-sheet, html[dir="rtl"] .mushaf-sheet * { direction:initial; }
 .book-spread { transform-origin:right center; }
 .book-spread.page-turn-next { transform-origin:right center; }
 .book-spread.page-turn-prev { transform-origin:left center; }
