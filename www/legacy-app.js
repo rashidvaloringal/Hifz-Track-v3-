@@ -1354,7 +1354,9 @@ const AudioPlayer = {
         if (status?.configured) {
           const result = await plugin.playAyah({ surah, ayah });
           if (result?.played) return;
-          if (result?.reason === "not_found") U.toast("This ayah's MP3 was not found in the selected folder.");
+          if (result?.reason === "not_found") U.toast("This ayah's MP3 was not found in HifzTrack/Audio.");
+          else if (result?.reason === "timing_not_found") U.toast("ഈ സൂറത്തിന്റെ MP3-യ്ക്ക് ആയത്ത് timing ലഭ്യമല്ല.");
+          else if (result?.reason && result.reason !== "no_folder") U.toast("Audio playback failed: " + result.reason);
         }
       } catch (e) { console.warn("Native offline audio unavailable", e); }
     }
