@@ -476,6 +476,9 @@ const Settings = {
   render() {
     const s = State.settings;
     const $ = id => document.getElementById(id);
+    const optional = s.optionalFeatures || {};
+    ["featureDistinctLessons","featureClassBoard","featureLessonBoundaries","featureAdvancedMarkup","featureReaderNav"].forEach(id => { if ($(id)) $(id).checked = !!optional[id]; });
+    document.body.classList.toggle("feature-reader-nav", !!optional.featureReaderNav);
     if ($("instName")) $("instName").value = s.institution.name || "";
     if ($("instRunBy")) $("instRunBy").value = s.institution.runBy || "";
     if ($("instAddress")) $("instAddress").value = s.institution.address || "";
@@ -496,6 +499,38 @@ const Settings = {
     const zoomLabel = $("readerZoomScaleValue");
     if (zoomLabel) zoomLabel.textContent = Math.round(zoom * 100) + "%";
     Reader.setZoom(zoom);
+  },
+  async saveOptionalFeatures() {
+    const ids = ["featureDistinctLessons","featureClassBoard","featureLessonBoundaries","featureAdvancedMarkup","featureReaderNav"];
+    State.settings.optionalFeatures = State.settings.optionalFeatures || {};
+    ids.forEach(id => { const el = document.getElementById(id); if (el) State.settings.optionalFeatures[id] = !!el.checked; });
+    await this.save();
+    document.body.classList.toggle("feature-reader-nav", !!State.settings.optionalFeatures.featureReaderNav);
+    U.toast("Optional features saved");
+  },
+  renderClassBoard() {
+    const date = document.getElementById("classBoardDate")?.value || State.selectedLessonDate || U.today();
+    const body = document.getElementById("classBoardBody");
+    if (!body) return;
+    const rows = State.students.map(student => {
+      const lessons = State.lessons.filter(l => l.studentId === student.id && (l.lessonDate || l.startedDate) === date);
+      const marks = State.marks.filter(m => m.studentId === student.id && String(m.createdAt || "").slice(0,10) === date);
+      const summary = lessons.length ? lessons.map(l => {
+        const cat = l.categoryLabel || l.categoryName || "പാഠം";
+        const range = [l.fromSurah ? l.fromSurah + (l.fromAyah ? " " + l.fromAyah : "") : "", l.toSurah ? l.toSurah + (l.toAyah ? " " + l.toAyah : "") : ""].filter(Boolean).join(" – ");
+        return U.esc(cat) + (range ? " · " + U.esc(range) : "") + (l.endedAt ? " ✓" : " · തുടരുന്നു");
+      }).join("<br>") : "പാഠം രേഖപ്പെടുത്തിയിട്ടില്ല";
+      return '<tr><td>' + U.esc(student.name) + '</td><td>' + summary + '</td><td>' + marks.length + '</td></tr>';
+    });
+    body.innerHTML = rows.length ? '<table class="class-board-table"><thead><tr><th>വിദ്യാർത്ഥി</th><th>അന്നത്തെ പാഠം</th><th>അടയാളങ്ങൾ</th></tr></thead><tbody>' + rows.join("") + '</tbody></table>' : "വിദ്യാർത്ഥികൾ ചേർത്തിട്ടില്ല.";
+  },
+  openClassBoard() {
+    const modal = document.getElementById("classBoardModal");
+    if (!modal) return;
+    const date = document.getElementById("classBoardDate");
+    if (date) date.value = State.selectedLessonDate || U.today();
+    this.renderClassBoard();
+    modal.classList.add("open");
   },
   renderCategories() {
     const box = document.getElementById("categoryList");
