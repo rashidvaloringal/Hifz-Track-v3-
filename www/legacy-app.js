@@ -142,6 +142,7 @@ const Ingest = {
   async run() {
     const meta = await DB.get("meta","csv_ready");
     if (meta?.val) {
+      await this.migrateAyahMarkers();
       // Existing users must go straight to the app. Missing fonts are retried
       // quietly in the background; never hold the home screen behind a splash.
       State.quranReady = true;
@@ -175,6 +176,30 @@ const Ingest = {
       console.error(e);
       status.textContent = "Error: " + e.message;
       document.getElementById("splashActions").innerHTML = '<button class="btn btn-gold" onclick="location.reload()">Retry</button>';
+    }
+  },
+  async migrateAyahMarkers() {
+    const version = await DB.get("meta", "ayah_marker_metadata_v1");
+    if (version?.val) return;
+    try {
+      const response = await fetch("./word.csv");
+      if (!response.ok) throw new Error("Could not load bundled ayah marker registry");
+      const lines = (await response.text()).split(/\\r?\\n/);
+      const markerIds = new Set();
+      for (const line of lines) {
+        const row = line.trim();
+        if (!row || !/^\\d+,/.test(row)) continue;
+        const cols = row.split(",").map(x => x.trim().replace(/^[\'"]|[\'"]$/g, ""));
+        if (cols[12] === "1") markerIds.add(Number(cols[3]));
+      }
+      if (!markerIds.size) throw new Error("Ayah marker records were not found");
+      const existing = await DB.all("words");
+      const updates = existing.filter(w => markerIds.has(Number(w.id)) && !w.isAyahMarker)
+        .map(w => ({ ...w, isAyahMarker:true }));
+      for (let i = 0; i < updates.length; i += 1000) await DB.putMany("words", updates.slice(i, i + 1000));
+      await DB.put("meta", { key:"ayah_marker_metadata_v1", val:true });
+    } catch (error) {
+      console.warn("Ayah marker metadata migration will retry next launch:", error);
     }
   },
   async layout(mushaf, url) {
