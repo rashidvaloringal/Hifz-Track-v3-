@@ -74,10 +74,7 @@ public class OfflineAudioPlugin extends Plugin {
                     ? DocumentsContract.getDocumentId(selectedUri)
                     : DocumentsContract.getTreeDocumentId(selectedUri);
             Uri audioTreeUri = DocumentsContract.buildTreeDocumentUri(selectedUri.getAuthority(), documentId);
-            getContext().getContentResolver().takePersistableUriPermission(
-                    Uri.parse(getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                            .getString(KEY_TREE_URI, raw)),
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            // PersistentDataPlugin owns the persisted parent-tree grant; its prefix permission covers this child folder.
             getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .edit().putString(KEY_TREE_URI, audioTreeUri.toString()).apply();
             JSObject out = new JSObject(); out.put("configured", true); call.resolve(out);
