@@ -8,6 +8,7 @@ on:
       - integration-mainline
       - native-offline-integration
       - react-native-migration
+      - feature/optional-classroom-tools
 
 permissions:
   contents: read
