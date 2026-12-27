@@ -163,6 +163,8 @@ input, select, textarea { font:inherit; outline:none; }
 .ayah-mark:hover { background:rgba(197,160,89,0.25); }
 .ayah-mark.lesson-start { background:rgba(22,163,74,0.25); box-shadow:0 0 0 1.5px var(--success); }
 .ayah-mark.lesson-end { background:rgba(220,38,38,0.25); box-shadow:0 0 0 1.5px var(--danger); }
+.ayah-mark.lesson-start::before { content:"("; color:var(--success); font-weight:800; margin-inline-end:2px; }
+.ayah-mark.lesson-end::after { content:")"; color:var(--danger); font-weight:800; margin-inline-start:2px; }
 
 /* PENCIL CANVAS OVERLAY */
 .pencil-canvas {
