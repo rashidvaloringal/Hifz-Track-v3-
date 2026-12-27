@@ -1236,6 +1236,7 @@ const Lesson = {
     State.currentLessonId = lesson.id;
     State.lastBoundary = null;
     await this.load();
+    if (State.quranReady) Reader.patchAll();
     if (student.defaultCategoryId !== categoryId) {
       student.defaultCategoryId = categoryId;
       await DB.put("students", student);
@@ -1279,6 +1280,7 @@ const Lesson = {
     await DB.put("lessons", lesson);
     State.currentLessonId = lesson.id;
     await this.load();
+    if (State.quranReady) Reader.patchAll();
     if (s.defaultCategoryId !== catId) { s.defaultCategoryId = catId; await DB.put("students", s); State.defaultCategoryId = catId; Menus.updateLessonPill(); }
     UI.closeModal("lessonStartModal");
     U.toast("Lesson started");
@@ -1402,9 +1404,8 @@ const AudioPlayer = {
     const status = document.getElementById("offlineAudioStatus");
     if (!plugin) { if (status) status.textContent = "Available in the Android APK."; return; }
     try {
-      const storage = PersistentData.plugin();
-      const root = storage ? await storage.getStatus() : null;
-      if (root?.configured && root.audioUri) await plugin.setFolder({ uri:root.audioUri });
+      // Keep the folder most recently selected in OfflineAudio. Re-applying the
+      // auto-created storage URI here would overwrite a manually selected Audio folder.
       const result = await plugin.getStatus();
       if (result?.configured && typeof plugin.listAudioFiles === "function") {
         const listing = await plugin.listAudioFiles();
