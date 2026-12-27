@@ -30,6 +30,7 @@ public class OfflineAudioPlugin extends Plugin {
     private static final String PREFS = "hifz_offline_audio_prefs";
     private static final String KEY_TREE_URI = "audio_tree_uri";
     private MediaPlayer player;
+    private ParcelFileDescriptor activePfd;
     private SQLiteDatabase timingDb;
     private final Handler playbackHandler = new Handler(Looper.getMainLooper());
     private Runnable ayahStopRunnable;
@@ -120,6 +121,7 @@ public class OfflineAudioPlugin extends Plugin {
             ContentResolver cr = getContext().getContentResolver();
             ParcelFileDescriptor pfd = cr.openFileDescriptor(hit, "r");
             if (pfd == null) { JSObject ret = new JSObject(); ret.put("played", false); ret.put("reason", "open_failed"); call.resolve(ret); return; }
+            activePfd = pfd;
             player = new MediaPlayer();
             player.setAudioAttributes(new AudioAttributes.Builder().setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).setUsage(AudioAttributes.USAGE_MEDIA).build());
             player.setDataSource(pfd.getFileDescriptor());
@@ -128,22 +130,44 @@ public class OfflineAudioPlugin extends Plugin {
             final boolean useAyahBoundary = isSurahFile;
             final MediaPlayer preparedPlayer = player;
             player.setOnPreparedListener(mp -> {
-                if (player != preparedPlayer) return;
-                if (startMs > 0) mp.seekTo(startMs);
-                mp.start();
-                if (useAyahBoundary) {
-                    final int stopAtMs = ayahEndMs > startMs ? ayahEndMs : mp.getDuration();
-                    if (stopAtMs > startMs) scheduleAyahStop(preparedPlayer, stopAtMs);
+                if (player != preparedPlayer) { closeActivePfd(pfd); return; }
+                closeActivePfd(pfd);
+                try {
+                    if (startMs > 0) mp.seekTo(startMs);
+                    mp.start();
+                    if (useAyahBoundary) {
+                        // For the final ayah, the audio file duration is its natural end.
+                        final int stopAtMs = ayahEndMs > startMs ? ayahEndMs : mp.getDuration();
+                        if (stopAtMs > startMs) scheduleAyahStop(preparedPlayer, stopAtMs);
+                    }
+                    JSObject ret = new JSObject();
+                    ret.put("played", true); ret.put("file", hit.toString()); ret.put("seekMs", startMs);
+                    call.resolve(ret);
+                } catch (Exception playbackError) {
+                    stopPlayer();
+                    JSObject ret = new JSObject(); ret.put("played", false);
+                    ret.put("reason", playbackError.getMessage() == null ? "playback_failed" : playbackError.getMessage());
+                    call.resolve(ret);
                 }
             });
             player.setOnCompletionListener(mp -> { if (player == preparedPlayer) stopPlayer(); });
-            player.setOnErrorListener((mp, what, extra) -> { if (player == preparedPlayer) stopPlayer(); return true; });
+            player.setOnErrorListener((mp, what, extra) -> {
+                if (player == preparedPlayer) stopPlayer();
+                JSObject ret = new JSObject(); ret.put("played", false); ret.put("reason", "media_error_" + what + "_" + extra);
+                call.resolve(ret);
+                return true;
+            });
             player.prepareAsync();
-            pfd.close();
-            JSObject ret = new JSObject(); ret.put("played", true); ret.put("file", hit.toString()); ret.put("seekMs", startMs); call.resolve(ret);
         } catch (Exception e) {
+            stopPlayer();
             JSObject ret = new JSObject(); ret.put("played", false); ret.put("reason", e.getMessage() == null ? "error" : e.getMessage()); call.resolve(ret);
         }
+    }
+
+    private void closeActivePfd(ParcelFileDescriptor expected) {
+        if (expected == null) return;
+        try { expected.close(); } catch (Exception ignored) {}
+        if (activePfd == expected) activePfd = null;
     }
 
     private Uri findChildFile(Uri audioDocumentUri, String targetName) {
@@ -221,6 +245,10 @@ public class OfflineAudioPlugin extends Plugin {
             try { if (player.isPlaying()) player.stop(); } catch (Exception ignored) {}
             try { player.release(); } catch (Exception ignored) {}
             player = null;
+        }
+        if (activePfd != null) {
+            try { activePfd.close(); } catch (Exception ignored) {}
+            activePfd = null;
         }
     }
 
