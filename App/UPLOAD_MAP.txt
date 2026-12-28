@@ -1,0 +1,318 @@
+AL-HALAQAH NATIVE ANDROID — FLAT UPLOAD MANIFEST
+========================================================================
+Source ZIP : Al-Halaqah-Native-Android.zip
+Output ZIP : Al-Halaqah-Native-Android-FLAT-UPLOAD.zip
+Total project files (excluding this manifest): 44
+Total files inside flat ZIP (including UPLOAD_MAP.txt): 45
+Structure  : All files stored at root level (NO subfolders).
+Naming rule: '/' replaced with '__' (e.g. a/b/c.kt -> a__b__c.kt).
+Integrity  : All files copied byte-for-byte with SHA-256 checksums.
+========================================================================
+
+[01] .github__workflows__build-native-android.yml
+     Destination : .github/workflows/build-native-android.yml
+     Category    : GitHub Workflow
+     Required    : Yes
+     Size        : 3.8 KB (3,850 bytes)
+     SHA-256     : e470e2c17db43bae164fa75a7da218f3135e7caed81e682b76738f56a568dc75
+
+[02] README_NATIVE_ANDROID_ML.md
+     Destination : README_NATIVE_ANDROID_ML.md
+     Category    : Root / Gradle
+     Required    : Yes
+     Size        : 4.1 KB (4,214 bytes)
+     SHA-256     : 9567b9291a841541076c6f0bc794ad1142f385628508296f23804eed524b92e6
+
+[03] app__build.gradle.kts
+     Destination : app/build.gradle.kts
+     Category    : App Configuration
+     Required    : Yes
+     Size        : 3.9 KB (4,029 bytes)
+     SHA-256     : 832ab56c9ac7b24b82f4d639e404e4cd76a5cb75476274977ecdf8e56ae7aa86
+
+[04] app__proguard-rules.pro
+     Destination : app/proguard-rules.pro
+     Category    : App Configuration
+     Required    : Yes
+     Size        : 306 bytes
+     SHA-256     : d9196489060cb24eb33e033ced40b6f9c9fbce5e9d39e591c297ed21a8fa2f74
+
+[05] app__src__main__AndroidManifest.xml
+     Destination : app/src/main/AndroidManifest.xml
+     Category    : App Configuration
+     Required    : Yes
+     Size        : 1.1 KB (1,139 bytes)
+     SHA-256     : 7498541c91d8fed2d4f339500ea77e694afcc58ae1d14b4498d5f3c332892e98
+
+[06] app__src__main__assets__fonts__DigitalKhattIndoPak.otf
+     Destination : app/src/main/assets/fonts/DigitalKhattIndoPak.otf
+     Category    : Database / Assets
+     Required    : Yes
+     Size        : 4.61 MB (4,833,016 bytes)
+     SHA-256     : 6a048ce983ad95b5291a233873236b14d14cc51f490a859dade067e2a016a0b5
+
+[07] app__src__main__assets__fonts__qcf-v1__p1.woff2
+     Destination : app/src/main/assets/fonts/qcf-v1/p1.woff2
+     Category    : Database / Assets
+     Required    : Yes
+     Size        : 14.9 KB (15,236 bytes)
+     SHA-256     : e292a8b20a278b814414a52d35646eb6144410c5374b5f276746f2c87bec8afb
+
+[08] app__src__main__assets__fonts__qcf-v1__p2.woff2
+     Destination : app/src/main/assets/fonts/qcf-v1/p2.woff2
+     Category    : Database / Assets
+     Required    : Yes
+     Size        : 27.4 KB (28,088 bytes)
+     SHA-256     : 82bbb28570e9faab564859bdc0d0e1b794c9c20d28b86386658bc6775d8053da
+
+[09] app__src__main__assets__fonts__qcf-v1__p3.woff2
+     Destination : app/src/main/assets/fonts/qcf-v1/p3.woff2
+     Category    : Database / Assets
+     Required    : Yes
+     Size        : 73.1 KB (74,880 bytes)
+     SHA-256     : b124266a2f8849744b2db8b061e9c69209768a9449982445c925647516710467
+
+[10] app__src__main__assets__fonts__qcf-v1__p4.woff2
+     Destination : app/src/main/assets/fonts/qcf-v1/p4.woff2
+     Category    : Database / Assets
+     Required    : Yes
+     Size        : 75.8 KB (77,600 bytes)
+     SHA-256     : d19c5a37a9c4a392654e1df4df8ab5a24c9d790021c7c396bac0042ad2e37e48
+
+[11] app__src__main__assets__fonts__qcf-v1__p5.woff2
+     Destination : app/src/main/assets/fonts/qcf-v1/p5.woff2
+     Category    : Database / Assets
+     Required    : Yes
+     Size        : 70.6 KB (72,328 bytes)
+     SHA-256     : 9cbab7ef757c4a82bf57347e3ebefba0e92671f1dd2c876f18e8ff472ed6baac
+
+[12] app__src__main__assets__mishari_alafasy_sura.db
+     Destination : app/src/main/assets/mishari_alafasy_sura.db
+     Category    : Database / Assets
+     Required    : Yes
+     Size        : 172.0 KB (176,128 bytes)
+     SHA-256     : 4f70cbd789fc6a11c7f530a9c5932b2491219cbca90ed82bcdc0062f6cba32ed
+
+[13] app__src__main__assets__quran_static.db
+     Destination : app/src/main/assets/quran_static.db
+     Category    : Database / Assets
+     Required    : Yes
+     Size        : 7.77 MB (8,151,040 bytes)
+     SHA-256     : cc2dce5fa39b526f0fcc4d1370895596895166efc2c74a58e53332ec703b00bc
+
+[14] app__src__main__java__com__alhalaqah__hifz__HifzTrackApp.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/HifzTrackApp.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 1.3 KB (1,303 bytes)
+     SHA-256     : 9cf394befdb22587447f825d08e6e8b9d3b95cb99e75c1e260f849b02dd07be9
+
+[15] app__src__main__java__com__alhalaqah__hifz__MainActivity.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/MainActivity.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 42.6 KB (43,664 bytes)
+     SHA-256     : 258984aa3634f7638610eba751f91bd7d224ba61a29d2a8e4336acf2e72d6dae
+
+[16] app__src__main__java__com__alhalaqah__hifz__data__audio__OfflineAudioManager.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/data/audio/OfflineAudioManager.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 8.8 KB (8,985 bytes)
+     SHA-256     : d76811e1f41daa9bf1eb10ed5068c7648b0f9f9d16bb8645d93b03a0f389e341
+
+[17] app__src__main__java__com__alhalaqah__hifz__data__db__AppDaos.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/data/db/AppDaos.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 4.2 KB (4,297 bytes)
+     SHA-256     : 0982fedbe6e8663aef07a34594475bcb3af7dd9fe12eb2e1e496fb2074b61d0c
+
+[18] app__src__main__java__com__alhalaqah__hifz__data__db__AppDatabase.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/data/db/AppDatabase.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 1.6 KB (1,650 bytes)
+     SHA-256     : 0259d0bd187b24fb962f541b638e4df658224116fdf672a1a5ee09b3d00648a0
+
+[19] app__src__main__java__com__alhalaqah__hifz__data__db__QuranStaticDatabase.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/data/db/QuranStaticDatabase.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 4.7 KB (4,795 bytes)
+     SHA-256     : 6f193ee61384f5787b519048ec0092f9619efc652ee0492b2b917eda865e00b6
+
+[20] app__src__main__java__com__alhalaqah__hifz__data__model__AppModels.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/data/model/AppModels.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 6.6 KB (6,715 bytes)
+     SHA-256     : 7af12658b5a59b167af8a4f2a591e150ffe886a1f60bc030096deab8bf08b6e6
+
+[21] app__src__main__java__com__alhalaqah__hifz__data__pdf__PdfReportGenerator.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/data/pdf/PdfReportGenerator.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 9.7 KB (9,931 bytes)
+     SHA-256     : f072006ac727ddbf1aaf33c72a0be40b2dcad622e30632d9554792e63e808d60
+
+[22] app__src__main__java__com__alhalaqah__hifz__data__repository__HifzRepository.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/data/repository/HifzRepository.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 8.6 KB (8,845 bytes)
+     SHA-256     : 97bed03f2e82ad9ab1ddbbd3ffb29596a03e35c1d8d6f61d9c7ab937842c6bd8
+
+[23] app__src__main__java__com__alhalaqah__hifz__data__storage__PersistentStorageManager.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/data/storage/PersistentStorageManager.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 9.7 KB (9,952 bytes)
+     SHA-256     : 4ed8662af1c4f5a13922f67d1363618629cf2d250e3f5857ae46e4f88885b3f3
+
+[24] app__src__main__java__com__alhalaqah__hifz__ui__HifzViewModel.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/ui/HifzViewModel.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 30.6 KB (31,373 bytes)
+     SHA-256     : 85cabf196ffdc7c4ea7e07ddb67f95328ffe33d70dc09707efd7f29afd19c495
+
+[25] app__src__main__java__com__alhalaqah__hifz__ui__modals__AppModals.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/ui/modals/AppModals.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 22.0 KB (22,547 bytes)
+     SHA-256     : 54899c60f612969457fdbb9d17de237d0020e785af5d3619d9262c3265b86128
+
+[26] app__src__main__java__com__alhalaqah__hifz__ui__reader__MushafSheet.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/ui/reader/MushafSheet.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 21.4 KB (21,935 bytes)
+     SHA-256     : a4fc0f5a41246cf73051226674cca30ce80d94c345aad01284083488a2cb5c0a
+
+[27] app__src__main__java__com__alhalaqah__hifz__ui__report__ReportScreen.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/ui/report/ReportScreen.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 14.3 KB (14,665 bytes)
+     SHA-256     : 3e3dffdfd97b7f2960bd14351ff7ab6468c54074ef63e02057f702bc500da1f8
+
+[28] app__src__main__java__com__alhalaqah__hifz__ui__settings__SettingsScreen.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/ui/settings/SettingsScreen.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 33.1 KB (33,853 bytes)
+     SHA-256     : 10dc87f3eb5913595509f5864e03addfd6b0f2394e01810847a9e9fe81d8b0a0
+
+[29] app__src__main__java__com__alhalaqah__hifz__ui__theme__Theme.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/ui/theme/Theme.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 2.3 KB (2,324 bytes)
+     SHA-256     : 8a98bf00cf43dd096ec64f8106c994cf181bf681543d84d51211624e106c9676
+
+[30] app__src__main__java__com__alhalaqah__hifz__util__QcfFontLoader.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/util/QcfFontLoader.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 1.9 KB (1,981 bytes)
+     SHA-256     : 7e977a210ee1e807e809a037ae85869e7f28609feac032a18aab22c6c369393a
+
+[31] app__src__main__java__com__alhalaqah__hifz__util__QuranConstants.kt
+     Destination : app/src/main/java/com/alhalaqah/hifz/util/QuranConstants.kt
+     Category    : Kotlin Source
+     Required    : Yes
+     Size        : 6.2 KB (6,333 bytes)
+     SHA-256     : f2b7f547a339ec889567623cada5bb2c682884076432b15868d96a9ec5ef477e
+
+[32] app__src__main__res__drawable__ic_launcher_foreground.xml
+     Destination : app/src/main/res/drawable/ic_launcher_foreground.xml
+     Category    : Android Resources
+     Required    : Yes
+     Size        : 722 bytes
+     SHA-256     : 2920c1e07eae462c8f0ee186d89cdf3f92d5051499d931107f883543f7db0747
+
+[33] app__src__main__res__mipmap-anydpi-v26__ic_launcher.xml
+     Destination : app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+     Category    : Android Resources
+     Required    : Yes
+     Size        : 270 bytes
+     SHA-256     : 32715ff646f6b9fef7c321138e4a14556c4a1f98a87b06070b56f41643dad718
+
+[34] app__src__main__res__values-ar__strings.xml
+     Destination : app/src/main/res/values-ar/strings.xml
+     Category    : Android Resources
+     Required    : Yes
+     Size        : 9.6 KB (9,881 bytes)
+     SHA-256     : 9a7513030a5c631ac90e989d0debb6f0f19a6030f6c01fea2ba7bf3e12b4c966
+
+[35] app__src__main__res__values-ml__strings.xml
+     Destination : app/src/main/res/values-ml/strings.xml
+     Category    : Android Resources
+     Required    : Yes
+     Size        : 13.4 KB (13,739 bytes)
+     SHA-256     : c12a7fe67cbe186d8290e02d2f55cf000a479ade08897a2879db42831bf04dbb
+
+[36] app__src__main__res__values__colors.xml
+     Destination : app/src/main/res/values/colors.xml
+     Category    : Android Resources
+     Required    : Yes
+     Size        : 121 bytes
+     SHA-256     : a8c0e4081f654fc1bf5f570077e9a001375990efc015e4425ecfdcb0e73d9e72
+
+[37] app__src__main__res__values__strings.xml
+     Destination : app/src/main/res/values/strings.xml
+     Category    : Android Resources
+     Required    : Yes
+     Size        : 8.4 KB (8,607 bytes)
+     SHA-256     : 07b8c38308cc5de81664841bf1bc65d6d6db6788deb1ae4023f52f953ab886e1
+
+[38] app__src__main__res__values__themes.xml
+     Destination : app/src/main/res/values/themes.xml
+     Category    : Android Resources
+     Required    : Yes
+     Size        : 341 bytes
+     SHA-256     : ab40def15208423d6689a6b09a186807de39386627d5a2d3c1b401d4219e44cd
+
+[39] app__src__main__res__xml__locales_config.xml
+     Destination : app/src/main/res/xml/locales_config.xml
+     Category    : Android Resources
+     Required    : Yes
+     Size        : 230 bytes
+     SHA-256     : 4657ade1eab59fa7e78dfe17da6fa18868aff7079a5e90cb141bbc1895f888ea
+
+[40] app__src__test__java__com__alhalaqah__hifz__QuranConstantsTest.kt
+     Destination : app/src/test/java/com/alhalaqah/hifz/QuranConstantsTest.kt
+     Category    : Test
+     Required    : Yes
+     Size        : 1.7 KB (1,705 bytes)
+     SHA-256     : 22eba96fe075d0c3d30def23e2f48752ce8f68f01bc7ce591424313985e958d9
+
+[41] build.gradle.kts
+     Destination : build.gradle.kts
+     Category    : Root / Gradle
+     Required    : Yes
+     Size        : 368 bytes
+     SHA-256     : 62e4cf82e5c56bf82ce8d452ae8bc7cc2fd78b2f7448aac2b91f0e42dccf13f1
+
+[42] gradle.properties
+     Destination : gradle.properties
+     Category    : Root / Gradle
+     Required    : Yes
+     Size        : 136 bytes
+     SHA-256     : f694ce2981206ff7cefa930919357b049bc10d34142ad09583aada32239b3e34
+
+[43] scripts__convert_woff2_to_ttf.py
+     Destination : scripts/convert_woff2_to_ttf.py
+     Category    : Scripts
+     Required    : Yes
+     Size        : 1.0 KB (1,060 bytes)
+     SHA-256     : 6c15b09e9de3fce7f0d634fcc72794f414bd91c06aa4848361eecb2ec566a9a4
+
+[44] settings.gradle.kts
+     Destination : settings.gradle.kts
+     Category    : Root / Gradle
+     Required    : Yes
+     Size        : 337 bytes
+     SHA-256     : 8d6325a9ff68ffde3dcd254d24f967a16a317d0561960a6c52975d1a785255da

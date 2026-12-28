@@ -1,0 +1,263 @@
+package com.alhalaqah.hifz.ui.report
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.alhalaqah.hifz.R
+import com.alhalaqah.hifz.ui.HifzUiState
+import com.alhalaqah.hifz.ui.theme.HifzColors
+import com.alhalaqah.hifz.util.QuranConstants
+import java.util.Calendar
+
+@Composable
+fun ReportScreen(
+    state: HifzUiState,
+    onClose: () -> Unit,
+    onGeneratePdf: (studentId: String, periodLabel: String, fromDate: String?, toDate: String?) -> ByteArray,
+    onToast: (String) -> Unit
+) {
+    val context = LocalContext.current
+    var selectedStudentId by remember { mutableStateOf(state.currentStudentId ?: "all") }
+    var selectedRange by remember { mutableStateOf("custom") }
+    var fromDate by remember { mutableStateOf(state.selectedLessonDate) }
+    var toDate by remember { mutableStateOf(state.selectedLessonDate) }
+    var stuMenuOpen by remember { mutableStateOf(false) }
+    var rangeMenuOpen by remember { mutableStateOf(false) }
+    var pendingPdf by remember { mutableStateOf<ByteArray?>(null) }
+
+    val savePdfLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        val bytes = pendingPdf
+        pendingPdf = null
+        if (uri == null || bytes == null) return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.openOutputStream(uri, "w")?.use { it.write(bytes); it.flush() }
+                ?: error("Cannot open destination")
+        }.onSuccess { onToast("PDF saved successfully") }
+            .onFailure { onToast("PDF save failed: ${it.message}") }
+    }
+
+    val (effFrom, effTo) = remember(selectedRange, fromDate, toDate) {
+        val cal = Calendar.getInstance()
+        when (selectedRange) {
+            "all" -> null to null
+            "month" -> {
+                val y = cal.get(Calendar.YEAR)
+                val m = cal.get(Calendar.MONTH) + 1
+                val last = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+                String.format("%04d-%02d-01", y, m) to String.format("%04d-%02d-%02d", y, m, last)
+            }
+            "week" -> {
+                val dow = cal.get(Calendar.DAY_OF_WEEK)
+                val offset = if (dow == Calendar.SUNDAY) -6 else Calendar.MONDAY - dow
+                cal.add(Calendar.DAY_OF_YEAR, offset)
+                val f = String.format("%04d-%02d-%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH))
+                cal.add(Calendar.DAY_OF_YEAR, 6)
+                val t = String.format("%04d-%02d-%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH))
+                f to t
+            }
+            else -> fromDate to toDate
+        }
+    }
+
+    val filteredLessons = remember(state.lessons, selectedStudentId, effFrom, effTo) {
+        state.lessons.filter { l ->
+            val matchStu = selectedStudentId == "all" || l.studentId == selectedStudentId
+            val sD = l.startedDate.ifBlank { l.lessonDate }
+            val eD = l.endedDate ?: l.endedAt?.take(10) ?: sD
+            (effFrom == null || eD >= effFrom) && (effTo == null || sD <= effTo) && matchStu
+        }.sortedBy { it.lessonDate }
+    }
+    val filteredMarks = remember(state.marks, selectedStudentId, effFrom, effTo) {
+        state.marks.filter { m ->
+            val matchStu = selectedStudentId == "all" || m.studentId == selectedStudentId
+            val d = m.createdAt.take(10)
+            matchStu && (effFrom == null || d >= effFrom) && (effTo == null || d <= effTo)
+        }
+    }
+    val pagesCount = remember(filteredLessons) {
+        filteredLessons.map { "${it.studentId}_${it.mushafId}_${it.toPage ?: it.fromPage}" }.toSet().size
+    }
+    val student = state.students.find { it.id == selectedStudentId }
+    val periodLabel = if (effFrom != null) {
+        "${QuranConstants.formatDate(effFrom, state.settings.report.dateFormat)} — ${QuranConstants.formatDate(effTo, state.settings.report.dateFormat)}"
+    } else "All Records"
+
+    Column(modifier = Modifier.fillMaxSize().background(Color(0xFFE5E7E5))) {
+        // Toolbar
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(HifzColors.Surface1)
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedButton(onClick = onClose) { Text(stringResource(R.string.back)) }
+
+            Box {
+                OutlinedButton(onClick = { stuMenuOpen = true }) {
+                    Text(student?.name ?: stringResource(R.string.all_students_combined))
+                }
+                DropdownMenu(stuMenuOpen, { stuMenuOpen = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.all_students_combined)) }, onClick = { selectedStudentId = "all"; stuMenuOpen = false })
+                    state.students.forEach { s ->
+                        DropdownMenuItem(text = { Text(s.name) }, onClick = { selectedStudentId = s.id; stuMenuOpen = false })
+                    }
+                }
+            }
+
+            Box {
+                val lbl = when (selectedRange) {
+                    "month" -> stringResource(R.string.current_month)
+                    "week" -> stringResource(R.string.current_week)
+                    "all" -> stringResource(R.string.all_records)
+                    else -> stringResource(R.string.custom_range)
+                }
+                OutlinedButton(onClick = { rangeMenuOpen = true }) { Text(lbl) }
+                DropdownMenu(rangeMenuOpen, { rangeMenuOpen = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.current_month)) }, onClick = { selectedRange = "month"; rangeMenuOpen = false })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.current_week)) }, onClick = { selectedRange = "week"; rangeMenuOpen = false })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.custom_range)) }, onClick = { selectedRange = "custom"; rangeMenuOpen = false })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.all_records)) }, onClick = { selectedRange = "all"; rangeMenuOpen = false })
+                }
+            }
+
+            Button(
+                onClick = {
+                    val bytes = onGeneratePdf(selectedStudentId, periodLabel, effFrom, effTo)
+                    pendingPdf = bytes
+                    val fileName = "Hifz Report - ${student?.name ?: "All Students"}.pdf"
+                    savePdfLauncher.launch(fileName)
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = HifzColors.Gold500, contentColor = HifzColors.Emerald900)
+            ) {
+                Text(stringResource(R.string.save_as_pdf), fontWeight = FontWeight.Bold)
+            }
+        }
+
+        // Paper Preview
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.White, RoundedCornerShape(4.dp))
+                    .border(1.dp, Color(0xFFCCCCCC), RoundedCornerShape(4.dp))
+                    .padding(16.dp)
+            ) {
+                Text(state.settings.institution.name, color = HifzColors.Emerald700, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                if (state.settings.institution.runBy.isNotBlank()) {
+                    Text("Run by: ${state.settings.institution.runBy}", color = Color(0xFF555555), fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                }
+                Text(state.settings.institution.department, color = Color(0xFF777777), fontSize = 10.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(6.dp))
+                Text(state.settings.report.title, color = Color(0xFF1A1A1A), fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider(color = HifzColors.Emerald600, thickness = 2.dp)
+                Spacer(Modifier.height(10.dp))
+
+                Column(
+                    Modifier.fillMaxWidth().background(Color(0xFFF7F7F4), RoundedCornerShape(6.dp)).border(1.dp, Color(0xFFDDDDDD), RoundedCornerShape(6.dp)).padding(10.dp)
+                ) {
+                    Text("Student: ${student?.name ?: "All Students"}  |  Roll: ${student?.roll?.ifBlank { "-" } ?: "All"}", color = Color(0xFF1A1A1A), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Class: ${student?.className?.ifBlank { "-" } ?: "-"}  |  Period: $periodLabel", color = Color(0xFF555555), fontSize = 11.sp)
+                    Text("Generated: ${QuranConstants.formatDate(QuranConstants.todayIso(), state.settings.report.dateFormat)}", color = Color(0xFF555555), fontSize = 11.sp)
+                }
+
+                Spacer(Modifier.height(12.dp))
+                if (filteredLessons.isEmpty()) {
+                    Text("No records.", color = Color(0xFF888888), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(20.dp))
+                } else {
+                    filteredLessons.forEachIndexed { idx, l ->
+                        Column(
+                            Modifier.fillMaxWidth().padding(vertical = 5.dp).background(if (idx % 2 == 0) Color(0xFFF5F8F6) else Color.White).padding(8.dp)
+                        ) {
+                            Text("${QuranConstants.formatDate(l.startedDate.ifBlank { l.lessonDate }, state.settings.report.dateFormat)} · ${l.categoryName} (${l.categoryLabel})", color = HifzColors.Emerald700, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text("From: ${l.fromSurah.ifBlank { "-" }} ${l.fromAyah?.let { "· $it" } ?: ""} (p.${l.fromPage ?: "-"})", color = Color(0xFF222222), fontSize = 10.5.sp)
+                            Text("To: ${if (l.endedAt != null) "${l.toSurah.ifBlank { "-" }} ${l.toAyah?.let { "· $it" } ?: ""} (p.${l.toPage ?: "-"})" else "Not completed"}", color = Color(0xFF555555), fontSize = 10.5.sp)
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SummaryTile("Lessons", filteredLessons.size.toString(), Modifier.weight(1f))
+                    SummaryTile("Pages", pagesCount.toString(), Modifier.weight(1f))
+                    SummaryTile("Ghalat", filteredMarks.count { it.type == "ghalat" }.toString(), Modifier.weight(1f))
+                    SummaryTile("Tajweed", filteredMarks.count { it.type == "tajweed" }.toString(), Modifier.weight(1f))
+                }
+
+                if (state.settings.report.teacherSignature) {
+                    Spacer(Modifier.height(28.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            HorizontalDivider(Modifier.padding(bottom = 4.dp), color = Color(0xFF555555))
+                            Text("Teacher${state.settings.institution.teacher.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""}", color = Color(0xFF555555), fontSize = 10.sp)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            HorizontalDivider(Modifier.padding(bottom = 4.dp), color = Color(0xFF555555))
+                            Text(state.settings.institution.department, color = Color(0xFF555555), fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryTile(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .background(Color(0xFFF7F7F4), RoundedCornerShape(6.dp))
+            .border(1.dp, Color(0xFFDDDDDD), RoundedCornerShape(6.dp))
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(value, color = HifzColors.Emerald700, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+        Text(label.uppercase(), color = Color(0xFF777777), fontSize = 8.5.sp, fontWeight = FontWeight.SemiBold)
+    }
+}

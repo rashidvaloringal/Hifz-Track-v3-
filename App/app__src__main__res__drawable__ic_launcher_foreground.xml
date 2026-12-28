@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Open Quran icon in gold on emerald background -->
+    <path
+        android:fillColor="#DFBA73"
+        android:pathData="M34,34 C43,34 50,37 54,42 C58,37 65,34 74,34 L74,70 C65,70 58,73 54,77 C50,73 43,70 34,70 Z" />
+    <path
+        android:fillColor="#04211A"
+        android:pathData="M38,39 C45,39 50,41 53,45 L53,71 C49,68 44,66 38,66 Z" />
+    <path
+        android:fillColor="#04211A"
+        android:pathData="M70,39 C63,39 58,41 55,45 L55,71 C59,68 64,66 70,66 Z" />
+</vector>
