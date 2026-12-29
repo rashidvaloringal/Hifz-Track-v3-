@@ -163,7 +163,9 @@ data class LessonCategory(
 data class ReportSettings(
     val title: String = "HIFZ PROGRESS REPORT",
     val dateFormat: String = "DD-MM-YYYY",
-    val teacherSignature: Boolean = true
+    val teacherSignature: Boolean = true,
+    // "modern" uses a spacious 2x2 summary; "classic" keeps four compact tiles in one row.
+    val layoutStyle: String = "modern"
 )
 
 @Serializable
