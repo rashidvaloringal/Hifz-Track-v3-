@@ -71,8 +71,8 @@ object PdfReportGenerator {
             // Student details: same fields and optional photo as the web report.
             val boxPaint = Paint().apply { color = Color.parseColor("#F7F7F4") }
             val borderPaint = Paint().apply { color = Color.parseColor("#DDDDDD"); style = Paint.Style.STROKE; strokeWidth = 1f }
-            canvas.drawRoundRect(MARGIN_L, y, MARGIN_R, y + 88f, 6f, 6f, boxPaint)
-            canvas.drawRoundRect(MARGIN_L, y, MARGIN_R, y + 88f, 6f, 6f, borderPaint)
+            canvas.drawRoundRect(MARGIN_L, y, MARGIN_R, y + 104f, 7f, 7f, boxPaint)
+            canvas.drawRoundRect(MARGIN_L, y, MARGIN_R, y + 104f, 7f, 7f, borderPaint)
             val mushafName = student?.let { QuranConstants.MUSHAFS[it.mushafId]?.name ?: it.mushafId } ?: "All"
             val photo = student?.photoData?.takeIf { it.contains(",") }?.let { encoded ->
                 runCatching {
@@ -81,16 +81,18 @@ object PdfReportGenerator {
                 }.getOrNull()
             }
             val textLeft = if (photo != null) {
-                val dst = android.graphics.RectF(MARGIN_L + 10f, y + 8f, MARGIN_L + 78f, y + 76f)
+                val dst = android.graphics.RectF(MARGIN_L + 10f, y + 10f, MARGIN_L + 82f, y + 82f)
                 canvas.drawBitmap(photo, null, dst, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
-                MARGIN_L + 88f
-            } else MARGIN_L + 10f
-            drawTextAt(canvas, "Roll No: ${student?.roll?.ifBlank { "-" } ?: "All"}", textLeft, y + 8f, CONTENT_W - (textLeft - MARGIN_L) - 12f, 9.5f, dark, true)
-            drawTextAt(canvas, "Name: ${student?.name ?: "All Students"}", textLeft, y + 25f, CONTENT_W - (textLeft - MARGIN_L) - 12f, 9.5f, dark, false)
-            drawTextAt(canvas, "Class: ${student?.className?.ifBlank { "-" } ?: "-"}", textLeft, y + 42f, CONTENT_W - (textLeft - MARGIN_L) - 12f, 9.5f, muted, false)
-            drawTextAt(canvas, "Mushaf: $mushafName", textLeft, y + 59f, CONTENT_W - (textLeft - MARGIN_L) - 12f, 9.5f, muted, false)
-            drawText(canvas, "Period: $periodLabel    Generated: ${QuranConstants.formatDate(QuranConstants.todayIso(), settings.report.dateFormat)}", y + 72f, 8.5f, muted, false)
-            y += 100f
+                MARGIN_L + 94f
+            } else MARGIN_L + 12f
+            val textWidth = CONTENT_W - (textLeft - MARGIN_L) - 18f
+            drawTextAt(canvas, "Roll No: ${student?.roll?.ifBlank { "-" } ?: "All"}", textLeft, y + 9f, textWidth, 9.5f, dark, true)
+            drawTextAt(canvas, "Name: ${student?.name ?: "All Students"}", textLeft, y + 27f, textWidth, 9.5f, dark, false)
+            drawTextAt(canvas, "Class: ${student?.className?.ifBlank { "-" } ?: "-"}", textLeft, y + 45f, textWidth, 9.5f, muted, false)
+            drawTextAt(canvas, "Mushaf: $mushafName", textLeft, y + 63f, textWidth, 9.5f, muted, false)
+            drawTextAt(canvas, "Period: $periodLabel", textLeft, y + 81f, textWidth, 8.5f, muted, false)
+            drawTextAt(canvas, "Generated: ${QuranConstants.formatDate(QuranConstants.todayIso(), settings.report.dateFormat)}", textLeft, y + 93f, textWidth, 8f, muted, false)
+            y += 116f
 
             // Web-parity report table: Date + one column per configured lesson category.
             val categories = settings.categories
@@ -118,7 +120,14 @@ object PdfReportGenerator {
                 y += 32f
             } else {
                 grouped.forEach { (date, dayLessons) ->
-                    val rowHeight = 76f
+                    // Allocate a complete vertical slot for every lesson entry in the
+                    // busiest category on this date. Fixed-height rows caused entries
+                    // to overlap whenever a student had multiple lessons in one day.
+                    val maxEntries = categories.maxOfOrNull { category ->
+                        dayLessons.count { it.categoryId == category.id }
+                    }?.coerceAtLeast(1) ?: 1
+                    val entryHeight = 66f
+                    val rowHeight = maxOf(76f, 10f + maxEntries * entryHeight)
                     if (y + rowHeight > PAGE_H - 48f) {
                         drawFooter(canvas, pageNo)
                         doc.finishPage(page)
@@ -128,7 +137,7 @@ object PdfReportGenerator {
                         y = 52f
                     }
                     canvas.drawRect(MARGIN_L, y, MARGIN_R, y + rowHeight, Paint().apply { color = Color.WHITE })
-                    drawCellText(canvas, QuranConstants.formatDate(date, settings.report.dateFormat), MARGIN_L, y, dateWidth, rowHeight, 8f, dark, false)
+                    drawCellText(canvas, QuranConstants.formatDate(date, settings.report.dateFormat), MARGIN_L, y, dateWidth, rowHeight, 8.5f, dark, false)
                     categories.forEachIndexed { index, category ->
                         val left = MARGIN_L + dateWidth + index * catWidth
                         val entries = dayLessons.filter { it.categoryId == category.id }
@@ -136,11 +145,17 @@ object PdfReportGenerator {
                             drawCellText(canvas, "—", left, y, catWidth, rowHeight, 9f, muted, false)
                         } else {
                             entries.forEachIndexed { entryIndex, lesson ->
-                                val top = y + 4f + entryIndex * 35f
-                                drawCellText(canvas, "From", left, top, catWidth, 10f, 7f, emerald, true)
-                                drawCellText(canvas, "${lesson.fromSurah.ifBlank { "-" }} · ${lesson.fromAyah ?: "-"}", left, top + 9f, catWidth, 12f, 8f, emerald, true)
-                                drawCellText(canvas, "Page ${lesson.fromPage ?: "-"}", left, top + 21f, catWidth, 10f, 7f, emerald, true)
-                                drawCellText(canvas, "To: ${if (lesson.endedAt != null) lesson.toSurah.ifBlank { "-" } else "Pending"}", left, top + 31f, catWidth, 10f, 7f, dark, false)
+                                val top = y + 5f + entryIndex * entryHeight
+                                val from = lesson.fromSurah.ifBlank { "-" } + (lesson.fromAyah?.let { " · $it" } ?: "")
+                                val to = if (lesson.endedAt != null) {
+                                    lesson.toSurah.ifBlank { "-" } + (lesson.toAyah?.let { " · $it" } ?: "")
+                                } else "Not completed"
+                                drawCellText(canvas, "From", left, top, catWidth, 10f, 7.5f, emerald, true)
+                                drawCellText(canvas, from, left, top + 10f, catWidth, 13f, 8.5f, dark, true)
+                                drawCellText(canvas, "Page ${lesson.fromPage ?: "-"}", left, top + 23f, catWidth, 11f, 7.5f, emerald, false)
+                                drawCellText(canvas, "To", left, top + 34f, catWidth, 10f, 7.5f, emerald, true)
+                                drawCellText(canvas, to, left, top + 44f, catWidth, 13f, 8.5f, dark, false)
+                                drawCellText(canvas, "Page ${if (lesson.endedAt != null) lesson.toPage ?: "-" else "-"}", left, top + 57f, catWidth, 9f, 7.2f, emerald, false)
                             }
                         }
                     }
