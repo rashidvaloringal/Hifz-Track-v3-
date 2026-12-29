@@ -166,17 +166,10 @@ object PdfReportGenerator {
     }
 
     private fun startPage(doc: PdfDocument, number: Int): PdfDocument.Page {
+        // Keep the PDF visually consistent with the in-app report preview:
+        // no extra app-brand header above the institution's own report heading.
         val info = PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, number).create()
-        val page = doc.startPage(info)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#174F3E")
-            textSize = 8f
-            typeface = Typeface.DEFAULT_BOLD
-        }
-        page.canvas.drawText("HIFZ TRACK — AL-HALAQAH", MARGIN_L, 24f, p)
-        val line = Paint().apply { color = Color.parseColor("#DDDDDD"); strokeWidth = 0.8f }
-        page.canvas.drawLine(MARGIN_L, 32f, MARGIN_R, 32f, line)
-        return page
+        return doc.startPage(info)
     }
 
     private fun drawFooter(canvas: Canvas, number: Int) {
