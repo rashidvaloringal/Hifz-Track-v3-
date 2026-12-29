@@ -468,7 +468,7 @@ private fun HifzMainScreen(app: HifzTrackApp, vm: HifzViewModel) {
                                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                PillChip("›") { vm.prevPage() }
+                                PillChip("›  ${stringResource(R.string.prev_page)}") { vm.prevPage() }
                                 Box {
                                     DockButton(
                                         text = "${state.currentTool.icon} ${state.currentTool.label} ▼",
@@ -503,7 +503,7 @@ private fun HifzMainScreen(app: HifzTrackApp, vm: HifzViewModel) {
                                         DropdownMenuItem(text = { Text("⚙️  ${stringResource(R.string.all_settings)}") }, onClick = { moreMenuOpen = false; settingsInitialTab = SettingsTab.READER; settingsOpen = true })
                                     }
                                 }
-                                PillChip("‹") { vm.nextPage() }
+                                PillChip("${stringResource(R.string.next_page)}  ‹") { vm.nextPage() }
                             }
                         }
                     }
