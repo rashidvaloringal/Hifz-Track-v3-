@@ -240,20 +240,23 @@ fun ReportScreen(
                 HorizontalDivider(color = HifzColors.Emerald600, thickness = 2.dp)
                 Spacer(Modifier.height(10.dp))
 
-                Column(
-                    Modifier.fillMaxWidth().background(Color(0xFFF7F7F4), RoundedCornerShape(6.dp)).border(1.dp, Color(0xFFDDDDDD), RoundedCornerShape(6.dp)).padding(10.dp)
+                Row(
+                    Modifier.fillMaxWidth().background(Color(0xFFF7F7F4), RoundedCornerShape(6.dp)).border(1.dp, Color(0xFFDDDDDD), RoundedCornerShape(6.dp)).padding(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (studentPhoto != null) {
                         Image(studentPhoto, contentDescription = "Student photo", contentScale = ContentScale.Crop,
                             modifier = Modifier.size(76.dp).clip(RoundedCornerShape(9.dp)).border(1.dp, Color(0xFFC5A059), RoundedCornerShape(9.dp)))
-                        Spacer(Modifier.height(6.dp))
                     }
-                    Text("Roll No: ${student?.roll?.ifBlank { "-" } ?: "All"}", color = Color(0xFF1A1A1A), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Name: ${student?.name ?: "All Students"}", color = Color(0xFF1A1A1A), fontSize = 11.5.sp)
-                    Text("Class: ${student?.className?.ifBlank { "-" } ?: "-"}", color = Color(0xFF1A1A1A), fontSize = 11.5.sp)
-                    Text("Mushaf: ${student?.let { QuranConstants.MUSHAFS[it.mushafId]?.name ?: it.mushafId } ?: "All"}", color = Color(0xFF1A1A1A), fontSize = 11.5.sp)
-                    Text("Period: $periodLabel", color = Color(0xFF555555), fontSize = 11.sp)
-                    Text("Generated: ${QuranConstants.formatDate(QuranConstants.todayIso(), state.settings.report.dateFormat)}", color = Color(0xFF555555), fontSize = 11.sp)
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Roll No: ${student?.roll?.ifBlank { "-" } ?: "All"}", color = Color(0xFF1A1A1A), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Name: ${student?.name ?: "All Students"}", color = Color(0xFF1A1A1A), fontSize = 11.5.sp)
+                        Text("Class: ${student?.className?.ifBlank { "-" } ?: "-"}", color = Color(0xFF1A1A1A), fontSize = 11.5.sp)
+                        Text("Mushaf: ${student?.let { QuranConstants.MUSHAFS[it.mushafId]?.name ?: it.mushafId } ?: "All"}", color = Color(0xFF1A1A1A), fontSize = 11.5.sp)
+                        Text("Period: $periodLabel", color = Color(0xFF555555), fontSize = 11.sp)
+                        Text("Generated: ${QuranConstants.formatDate(QuranConstants.todayIso(), state.settings.report.dateFormat)}", color = Color(0xFF555555), fontSize = 11.sp)
+                    }
                 }
 
                 Spacer(Modifier.height(12.dp))
