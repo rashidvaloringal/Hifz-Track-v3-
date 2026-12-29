@@ -1,5 +1,6 @@
 package com.alhalaqah.hifz.data.pdf
 
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -8,6 +9,7 @@ import android.graphics.pdf.PdfDocument
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import android.util.Base64
 import com.alhalaqah.hifz.data.model.AppSettings
 import com.alhalaqah.hifz.data.model.LessonEntity
 import com.alhalaqah.hifz.data.model.StudentEntity
@@ -66,27 +68,58 @@ object PdfReportGenerator {
             canvas.drawLine(MARGIN_L, y + 2f, MARGIN_R, y + 2f, dividerPaint)
             y += 14f
 
-            // Student metadata box
+            // Student details: same fields and optional photo as the web report.
             val boxPaint = Paint().apply { color = Color.parseColor("#F7F7F4") }
             val borderPaint = Paint().apply { color = Color.parseColor("#DDDDDD"); style = Paint.Style.STROKE; strokeWidth = 1f }
-            canvas.drawRoundRect(MARGIN_L, y, MARGIN_R, y + 66f, 6f, 6f, boxPaint)
-            canvas.drawRoundRect(MARGIN_L, y, MARGIN_R, y + 66f, 6f, 6f, borderPaint)
-
+            canvas.drawRoundRect(MARGIN_L, y, MARGIN_R, y + 88f, 6f, 6f, boxPaint)
+            canvas.drawRoundRect(MARGIN_L, y, MARGIN_R, y + 88f, 6f, 6f, borderPaint)
             val mushafName = student?.let { QuranConstants.MUSHAFS[it.mushafId]?.name ?: it.mushafId } ?: "All"
-            drawText(canvas, "Student: ${student?.name ?: "All Students"}    Roll: ${student?.roll?.ifBlank { "-" } ?: "All"}", y + 8f, 9.5f, dark, true)
-            drawText(canvas, "Class: ${student?.className?.ifBlank { "-" } ?: "-"}    Mushaf: $mushafName", y + 26f, 9.5f, muted, false)
-            drawText(canvas, "Period: $periodLabel    Generated: ${QuranConstants.formatDate(QuranConstants.todayIso(), settings.report.dateFormat)}", y + 44f, 9.5f, muted, false)
-            y += 80f
+            val photo = student?.photoData?.takeIf { it.contains(",") }?.let { encoded ->
+                runCatching {
+                    val bytes = Base64.decode(encoded.substringAfter(","), Base64.DEFAULT)
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                }.getOrNull()
+            }
+            val textLeft = if (photo != null) {
+                val dst = android.graphics.RectF(MARGIN_L + 10f, y + 8f, MARGIN_L + 78f, y + 76f)
+                canvas.drawBitmap(photo, null, dst, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                MARGIN_L + 88f
+            } else MARGIN_L + 10f
+            drawTextAt(canvas, "Roll No: ${student?.roll?.ifBlank { "-" } ?: "All"}", textLeft, y + 8f, CONTENT_W - (textLeft - MARGIN_L) - 12f, 9.5f, dark, true)
+            drawTextAt(canvas, "Name: ${student?.name ?: "All Students"}", textLeft, y + 25f, CONTENT_W - (textLeft - MARGIN_L) - 12f, 9.5f, dark, false)
+            drawTextAt(canvas, "Class: ${student?.className?.ifBlank { "-" } ?: "-"}", textLeft, y + 42f, CONTENT_W - (textLeft - MARGIN_L) - 12f, 9.5f, muted, false)
+            drawTextAt(canvas, "Mushaf: $mushafName", textLeft, y + 59f, CONTENT_W - (textLeft - MARGIN_L) - 12f, 9.5f, muted, false)
+            drawText(canvas, "Period: $periodLabel    Generated: ${QuranConstants.formatDate(QuranConstants.todayIso(), settings.report.dateFormat)}", y + 72f, 8.5f, muted, false)
+            y += 100f
 
-            // Records header
-            y = drawText(canvas, "LESSON RECORDS", y, 11f, emerald, true)
-            y += 6f
+            // Web-parity report table: Date + one column per configured lesson category.
+            val categories = settings.categories
+            val dateWidth = 78f
+            val catWidth = (CONTENT_W - dateWidth) / categories.size.coerceAtLeast(1)
+            val headerHeight = 38f
+            canvas.drawRect(MARGIN_L, y, MARGIN_R, y + headerHeight, Paint().apply { color = emerald })
+            drawCellText(canvas, "Date", MARGIN_L, y, dateWidth, headerHeight, 8.5f, Color.WHITE, true)
+            categories.forEachIndexed { index, category ->
+                val left = MARGIN_L + dateWidth + index * catWidth
+                drawCellText(canvas, category.name, left, y + 3f, catWidth, 17f, 10f, Color.WHITE, true)
+                drawCellText(canvas, category.label, left, y + 19f, catWidth, 15f, 7.5f, Color.WHITE, false)
+            }
+            val gridPaint = Paint().apply { color = Color.parseColor("#CCCCCC"); style = Paint.Style.STROKE; strokeWidth = 0.7f }
+            canvas.drawRect(MARGIN_L, y, MARGIN_R, y + headerHeight, gridPaint)
+            categories.indices.forEach { index ->
+                val x = MARGIN_L + dateWidth + index * catWidth
+                canvas.drawLine(x, y, x, y + headerHeight, gridPaint)
+            }
+            y += headerHeight
 
-            if (lessons.isEmpty()) {
-                y = drawText(canvas, "No lesson records for this period.", y, 10f, muted, false)
+            val grouped = lessons.groupBy { it.startedDate.ifBlank { it.lessonDate } }.toSortedMap()
+            if (grouped.isEmpty()) {
+                drawText(canvas, "No records.", y + 10f, 10f, muted, false)
+                y += 32f
             } else {
-                for ((idx, l) in lessons.withIndex()) {
-                    if (y + 62f > PAGE_H - 48f) {
+                grouped.forEach { (date, dayLessons) ->
+                    val rowHeight = 76f
+                    if (y + rowHeight > PAGE_H - 48f) {
                         drawFooter(canvas, pageNo)
                         doc.finishPage(page)
                         pageNo++
@@ -94,21 +127,29 @@ object PdfReportGenerator {
                         canvas = page.canvas
                         y = 52f
                     }
-                    val cardPaint = Paint().apply { color = if (idx % 2 == 0) Color.parseColor("#F5F8F6") else Color.parseColor("#FFFFFF") }
-                    canvas.drawRoundRect(MARGIN_L, y, MARGIN_R, y + 54f, 5f, 5f, cardPaint)
-                    canvas.drawRoundRect(MARGIN_L, y, MARGIN_R, y + 54f, 5f, 5f, borderPaint)
-
-                    val dateStr = QuranConstants.formatDate(l.startedDate.ifBlank { l.lessonDate }, settings.report.dateFormat)
-                    val fromStr = "${l.fromSurah.ifBlank { "-" }}${l.fromAyah?.let { " · $it" } ?: ""} (Page ${l.fromPage ?: "-"})"
-                    val toStr = if (l.endedAt != null) {
-                        "${l.toSurah.ifBlank { "-" }}${l.toAyah?.let { " · $it" } ?: ""} (Page ${l.toPage ?: "-"})"
-                    } else "Not completed"
-                    val status = if (l.endedAt != null) "Completed" else "In progress"
-
-                    drawText(canvas, "${idx + 1}. $dateStr  |  ${l.categoryName} (${l.categoryLabel})  —  $status", y + 6f, 9f, emerald, true)
-                    drawText(canvas, "From: $fromStr", y + 21f, 8.8f, dark, false)
-                    drawText(canvas, "To: $toStr", y + 36f, 8.8f, muted, false)
-                    y += 61f
+                    canvas.drawRect(MARGIN_L, y, MARGIN_R, y + rowHeight, Paint().apply { color = Color.WHITE })
+                    drawCellText(canvas, QuranConstants.formatDate(date, settings.report.dateFormat), MARGIN_L, y, dateWidth, rowHeight, 8f, dark, false)
+                    categories.forEachIndexed { index, category ->
+                        val left = MARGIN_L + dateWidth + index * catWidth
+                        val entries = dayLessons.filter { it.categoryId == category.id }
+                        if (entries.isEmpty()) {
+                            drawCellText(canvas, "—", left, y, catWidth, rowHeight, 9f, muted, false)
+                        } else {
+                            entries.forEachIndexed { entryIndex, lesson ->
+                                val top = y + 4f + entryIndex * 35f
+                                drawCellText(canvas, "From", left, top, catWidth, 10f, 7f, emerald, true)
+                                drawCellText(canvas, "${lesson.fromSurah.ifBlank { "-" }} · ${lesson.fromAyah ?: "-"}", left, top + 9f, catWidth, 12f, 8f, emerald, true)
+                                drawCellText(canvas, "Page ${lesson.fromPage ?: "-"}", left, top + 21f, catWidth, 10f, 7f, emerald, true)
+                                drawCellText(canvas, "To: ${if (lesson.endedAt != null) lesson.toSurah.ifBlank { "-" } else "Pending"}", left, top + 31f, catWidth, 10f, 7f, dark, false)
+                            }
+                        }
+                    }
+                    canvas.drawRect(MARGIN_L, y, MARGIN_R, y + rowHeight, gridPaint)
+                    categories.indices.forEach { index ->
+                        val x = MARGIN_L + dateWidth + index * catWidth
+                        canvas.drawLine(x, y, x, y + rowHeight, gridPaint)
+                    }
+                    y += rowHeight
                 }
             }
 
@@ -170,6 +211,38 @@ object PdfReportGenerator {
         // no extra app-brand header above the institution's own report heading.
         val info = PdfDocument.PageInfo.Builder(PAGE_W, PAGE_H, number).create()
         return doc.startPage(info)
+    }
+
+    private fun drawTextAt(canvas: Canvas, text: String, x: Float, y: Float, width: Float, sizeSp: Float, color: Int, bold: Boolean) {
+        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            this.textSize = sizeSp
+            this.typeface = if (bold) Typeface.create(Typeface.DEFAULT, Typeface.BOLD) else Typeface.DEFAULT
+        }
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, tp, width.toInt().coerceAtLeast(1))
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+            .setIncludePad(true)
+            .build()
+        canvas.save()
+        canvas.translate(x, y)
+        layout.draw(canvas)
+        canvas.restore()
+    }
+
+    private fun drawCellText(canvas: Canvas, text: String, x: Float, y: Float, width: Float, height: Float, sizeSp: Float, color: Int, bold: Boolean) {
+        val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            this.textSize = sizeSp
+            this.typeface = if (bold) Typeface.create(Typeface.DEFAULT, Typeface.BOLD) else Typeface.DEFAULT
+        }
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, tp, (width - 8f).toInt().coerceAtLeast(1))
+            .setAlignment(Layout.Alignment.ALIGN_CENTER)
+            .setIncludePad(true)
+            .build()
+        canvas.save()
+        canvas.translate(x + 4f, y + ((height - layout.height) / 2f).coerceAtLeast(0f))
+        layout.draw(canvas)
+        canvas.restore()
     }
 
     private fun drawFooter(canvas: Canvas, number: Int) {
