@@ -217,7 +217,7 @@ fun MushafSheet(
                                     Text(
                                         text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
                                         color = Color(0xFF172D21),
-                                        fontSize = 16.sp,
+                                        fontSize = 18.sp,
                                         fontFamily = fontLoader.uiArabicFallback,
                                         textAlign = TextAlign.Center
                                     )
@@ -247,8 +247,8 @@ fun MushafSheet(
                                             WordCell(
                                                 text = displayText,
                                                 fontFamily = if (isQcf) pageFont else if (isIndoPak) fontLoader.indoPakFont else fontLoader.uiArabicFallback,
-                                                fontSizeSp = (if (isIndoPak) 14.5f else 20.5f) * fontScale,
-                                                lineHeightSp = (if (isIndoPak) 14.5f * 1.9f else 20.5f * 1.18f) * fontScale,
+                                                fontSizeSp = (if (isIndoPak) 16f else 23f) * fontScale,
+                                                lineHeightSp = (if (isIndoPak) 16f * 1.75f else 23f * 1.16f) * fontScale,
                                                 isJalalah = isJalalah,
                                                 markType = markType,
                                                 isStartBracket = isStartBracket,
