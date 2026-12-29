@@ -424,7 +424,9 @@ private fun SettingsTabContent(
                 var title by remember(state.settings.report.title) { mutableStateOf(state.settings.report.title) }
                 var dateFmt by remember(state.settings.report.dateFormat) { mutableStateOf(state.settings.report.dateFormat) }
                 var teacherSig by remember(state.settings.report.teacherSignature) { mutableStateOf(state.settings.report.teacherSignature) }
+                var layoutStyle by remember(state.settings.report.layoutStyle) { mutableStateOf(state.settings.report.layoutStyle) }
                 var fmtExp by remember { mutableStateOf(false) }
+                var layoutExp by remember { mutableStateOf(false) }
 
                 SectionHeading(stringResource(R.string.report_settings))
                 OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.report_title)) }, modifier = Modifier.fillMaxWidth(), colors = fieldColors)
@@ -436,13 +438,35 @@ private fun SettingsTabContent(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
+                ExposedDropdownMenuBox(layoutExp, { layoutExp = !layoutExp }) {
+                    OutlinedTextField(
+                        if (layoutStyle == "classic") "Classic · Four tiles in one row" else "Modern · Spacious 2 × 2 summary",
+                        {},
+                        readOnly = true,
+                        label = { Text("PDF layout") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(layoutExp) },
+                        modifier = Modifier.fillMaxWidth().menuAnchor(),
+                        colors = fieldColors
+                    )
+                    ExposedDropdownMenu(layoutExp, { layoutExp = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Modern · Spacious 2 × 2 summary") },
+                            onClick = { layoutStyle = "modern"; layoutExp = false }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Classic · Four tiles in one row") },
+                            onClick = { layoutStyle = "classic"; layoutExp = false }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(teacherSig, { teacherSig = it }, colors = CheckboxDefaults.colors(checkedColor = HifzColors.Gold500))
                     Text(stringResource(R.string.teacher_signature), color = HifzColors.Text1)
                 }
                 Spacer(Modifier.height(10.dp))
                 Button(
-                    onClick = { vm.updateSettings({ s -> s.copy(report = s.report.copy(title = title.trim(), dateFormat = dateFmt, teacherSignature = teacherSig)) }, "Report saved") },
+                    onClick = { vm.updateSettings({ s -> s.copy(report = s.report.copy(title = title.trim(), dateFormat = dateFmt, teacherSignature = teacherSig, layoutStyle = layoutStyle)) }, "Report saved") },
                     colors = ButtonDefaults.buttonColors(containerColor = HifzColors.Emerald600),
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(stringResource(R.string.save_report_settings)) }
