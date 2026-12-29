@@ -335,11 +335,9 @@ private fun WordCell(
 
     Box(
         modifier = modifier
-            // Reserve a small gutter before clipping so Arabic glyph side-bearings
-            // (especially IndoPak font forms) are not cut at the start/end.
-            .padding(horizontal = 2.dp)
-            .clip(RoundedCornerShape(3.dp))
-            .background(bgColor)
+            // Match the web reader: paint the mark background without clipping
+            // the Arabic glyph's ascenders/descenders or font side bearings.
+            .background(bgColor, RoundedCornerShape(3.dp))
             .clickable(onClick = onClick)
             .drawBehind {
                 if (barColor != null) {
@@ -367,6 +365,7 @@ private fun WordCell(
                 color = textColor,
                 fontFamily = fontFamily,
                 fontSize = fontSizeSp.sp,
+                lineHeight = (fontSizeSp * if (fontFamily == fontFamily) 1.18f else 1.18f).sp,
                 fontWeight = if (isJalalah) FontWeight.Bold else FontWeight.Normal,
                 maxLines = 1,
                 softWrap = false
