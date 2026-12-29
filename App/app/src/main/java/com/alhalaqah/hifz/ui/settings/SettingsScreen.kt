@@ -39,6 +39,8 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -97,11 +99,12 @@ fun SettingsScreen(
     var activeTab by remember(initialTab) {
         mutableStateOf(if (initialTab == SettingsTab.STUDENTS) null else initialTab)
     }
-    val pageBg = Color(0xFFF4F7F5)
-    val cardBg = Color(0xFFFFFFFF)
-    val ink = Color(0xFF153B31)
-    val muted = Color(0xFF687A73)
-    val accent = Color(0xFF08745A)
+    val isDark = state.settings.darkMode
+    val pageBg = if (isDark) HifzColors.AppBg else Color(0xFFF4F7F5)
+    val cardBg = if (isDark) HifzColors.Surface1 else Color(0xFFFFFFFF)
+    val ink = if (isDark) HifzColors.Text1 else Color(0xFF153B31)
+    val muted = if (isDark) HifzColors.Text2 else Color(0xFF687A73)
+    val accent = if (isDark) HifzColors.Gold400 else Color(0xFF08745A)
     val categoryDescriptions = mapOf(
         SettingsTab.STUDENTS to "Manage student profiles, photos and classes",
         SettingsTab.READER to "Mushaf appearance, Arabic text size and page zoom",
@@ -126,14 +129,20 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                text = if (activeTab == null) "⚙" else "‹",
-                color = Color.White,
-                fontSize = 28.sp,
-                modifier = Modifier.clickable {
+            OutlinedButton(
+                onClick = {
                     if (activeTab == null) onClose() else activeTab = null
-                }
-            )
+                },
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 11.dp, vertical = 5.dp)
+            ) {
+                Text(
+                    if (activeTab == null) "← Mushaf" else "← Settings",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
             Column(Modifier.weight(1f)) {
                 Text(
                     if (activeTab == null) "Settings" else stringResource(activeTab!!.labelRes),
@@ -618,6 +627,32 @@ private fun SettingsTabContent(
             }
 
             SettingsTab.LANGUAGE -> {
+                SectionHeading("Appearance")
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(HifzColors.Surface2)
+                        .border(1.dp, HifzColors.Border2, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Dark mode", color = HifzColors.Text1, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text(
+                            if (state.settings.darkMode) "Dark appearance is enabled" else "Light appearance is enabled",
+                            color = HifzColors.Text3,
+                            fontSize = 11.sp
+                        )
+                    }
+                    Switch(
+                        checked = state.settings.darkMode,
+                        onCheckedChange = { enabled ->
+                            vm.updateSettings({ it.copy(darkMode = enabled) }, if (enabled) "Dark mode enabled" else "Light mode enabled")
+                        },
+                        colors = SwitchDefaults.colors(checkedThumbColor = HifzColors.Emerald900, checkedTrackColor = HifzColors.Gold500)
+                    )
+                }
+                Spacer(Modifier.height(18.dp))
                 SectionHeading(stringResource(R.string.app_language))
                 Text(stringResource(R.string.app_language_desc), color = HifzColors.Text2, fontSize = 12.sp)
                 Spacer(Modifier.height(12.dp))
