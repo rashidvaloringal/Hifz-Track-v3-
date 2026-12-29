@@ -40,6 +40,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -248,13 +250,13 @@ fun MushafSheet(
                                                 text = displayText,
                                                 fontFamily = if (isQcf) pageFont else if (isIndoPak) fontLoader.indoPakFont else fontLoader.uiArabicFallback,
                                                 fontSizeSp = (if (isIndoPak) 16f else 23f) * fontScale,
-                                                lineHeightSp = (if (isIndoPak) 16f * 1.75f else 23f * 1.16f) * fontScale,
+                                                lineHeightSp = (if (isIndoPak) 16f * 1.9f else 23f * 1.18f) * fontScale,
                                                 isJalalah = isJalalah,
                                                 markType = markType,
                                                 isStartBracket = isStartBracket,
                                                 isEndBracket = isEndBracket,
                                                 onClick = { onWordTap(w, pageNum) },
-                                                modifier = if (centered) Modifier.padding(horizontal = 3.dp) else Modifier
+                                                modifier = Modifier
                                             )
                                         }
                                     }
@@ -350,7 +352,9 @@ private fun WordCell(
                     )
                 }
             }
-            .padding(horizontal = 1.dp),
+            // No artificial top/bottom or word-to-word padding: preserve the font's
+            // own glyph metrics and let the Mushaf line layout position each word.
+            .padding(0.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -368,6 +372,7 @@ private fun WordCell(
                 fontFamily = fontFamily,
                 fontSize = fontSizeSp.sp,
                 lineHeight = lineHeightSp.sp,
+                style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
                 fontWeight = if (isJalalah) FontWeight.Bold else FontWeight.Normal,
                 maxLines = 1,
                 softWrap = false
