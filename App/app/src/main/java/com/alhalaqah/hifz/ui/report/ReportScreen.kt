@@ -1,8 +1,11 @@
 package com.alhalaqah.hifz.ui.report
 
 import android.app.DatePickerDialog
+import android.graphics.BitmapFactory
+import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -15,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -33,6 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -127,6 +133,18 @@ fun ReportScreen(
         filteredLessons.map { "${it.studentId}_${it.mushafId}_${it.toPage ?: it.fromPage}" }.toSet().size
     }
     val student = state.students.find { it.id == selectedStudentId }
+    val reportCategories = state.settings.categories
+    val reportDates = remember(filteredLessons) {
+        filteredLessons.groupBy { it.startedDate.ifBlank { it.lessonDate } }.toSortedMap()
+    }
+    val studentPhoto = remember(student?.photoData) {
+        student?.photoData?.takeIf { it.contains(",") }?.let { encoded ->
+            runCatching {
+                val bytes = Base64.decode(encoded.substringAfter(","), Base64.DEFAULT)
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+            }.getOrNull()
+        }
+    }
     val periodLabel = if (effFrom != null) {
         "${QuranConstants.formatDate(effFrom, state.settings.report.dateFormat)} — ${QuranConstants.formatDate(effTo, state.settings.report.dateFormat)}"
     } else "All Records"
@@ -223,22 +241,59 @@ fun ReportScreen(
                 Column(
                     Modifier.fillMaxWidth().background(Color(0xFFF7F7F4), RoundedCornerShape(6.dp)).border(1.dp, Color(0xFFDDDDDD), RoundedCornerShape(6.dp)).padding(10.dp)
                 ) {
-                    Text("Student: ${student?.name ?: "All Students"}  |  Roll: ${student?.roll?.ifBlank { "-" } ?: "All"}", color = Color(0xFF1A1A1A), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Class: ${student?.className?.ifBlank { "-" } ?: "-"}  |  Period: $periodLabel", color = Color(0xFF555555), fontSize = 11.sp)
+                    if (studentPhoto != null) {
+                        Image(studentPhoto, contentDescription = "Student photo", contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(76.dp).clip(RoundedCornerShape(9.dp)).border(1.dp, Color(0xFFC5A059), RoundedCornerShape(9.dp)))
+                        Spacer(Modifier.height(6.dp))
+                    }
+                    Text("Roll No: ${student?.roll?.ifBlank { "-" } ?: "All"}", color = Color(0xFF1A1A1A), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Name: ${student?.name ?: "All Students"}", color = Color(0xFF1A1A1A), fontSize = 11.5.sp)
+                    Text("Class: ${student?.className?.ifBlank { "-" } ?: "-"}", color = Color(0xFF1A1A1A), fontSize = 11.5.sp)
+                    Text("Mushaf: ${student?.let { QuranConstants.MUSHAFS[it.mushafId]?.name ?: it.mushafId } ?: "All"}", color = Color(0xFF1A1A1A), fontSize = 11.5.sp)
+                    Text("Period: $periodLabel", color = Color(0xFF555555), fontSize = 11.sp)
                     Text("Generated: ${QuranConstants.formatDate(QuranConstants.todayIso(), state.settings.report.dateFormat)}", color = Color(0xFF555555), fontSize = 11.sp)
                 }
 
                 Spacer(Modifier.height(12.dp))
-                if (filteredLessons.isEmpty()) {
+                if (reportDates.isEmpty()) {
                     Text("No records.", color = Color(0xFF888888), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(20.dp))
                 } else {
-                    filteredLessons.forEachIndexed { idx, l ->
-                        Column(
-                            Modifier.fillMaxWidth().padding(vertical = 5.dp).background(if (idx % 2 == 0) Color(0xFFF5F8F6) else Color.White).padding(8.dp)
-                        ) {
-                            Text("${QuranConstants.formatDate(l.startedDate.ifBlank { l.lessonDate }, state.settings.report.dateFormat)} · ${l.categoryName} (${l.categoryLabel})", color = HifzColors.Emerald700, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                            Text("From: ${l.fromSurah.ifBlank { "-" }} ${l.fromAyah?.let { "· $it" } ?: ""} (p.${l.fromPage ?: "-"})", color = Color(0xFF222222), fontSize = 10.5.sp)
-                            Text("To: ${if (l.endedAt != null) "${l.toSurah.ifBlank { "-" }} ${l.toAyah?.let { "· $it" } ?: ""} (p.${l.toPage ?: "-"})" else "Not completed"}", color = Color(0xFF555555), fontSize = 10.5.sp)
+                    Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                        val dateWidth = 82.dp
+                        val categoryWidth = 118.dp
+                        Row(Modifier.width(dateWidth + categoryWidth * reportCategories.size).background(HifzColors.Emerald700)) {
+                            Box(Modifier.width(dateWidth).padding(6.dp), contentAlignment = Alignment.Center) {
+                                Text("Date", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            }
+                            reportCategories.forEach { cat ->
+                                Column(Modifier.width(categoryWidth).padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(cat.name, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(cat.label, color = Color.White.copy(alpha = 0.85f), fontSize = 8.sp)
+                                }
+                            }
+                        }
+                        reportDates.forEach { (date, dayLessons) ->
+                            Row(Modifier.width(dateWidth + categoryWidth * reportCategories.size)) {
+                                Box(Modifier.width(dateWidth).border(0.5.dp, Color(0xFFCCCCCC)).padding(6.dp), contentAlignment = Alignment.TopCenter) {
+                                    Text(QuranConstants.formatDate(date, state.settings.report.dateFormat), color = Color(0xFF333333), fontSize = 9.sp)
+                                }
+                                reportCategories.forEach { cat ->
+                                    Column(Modifier.width(categoryWidth).border(0.5.dp, Color(0xFFCCCCCC)).padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                        val entries = dayLessons.filter { it.categoryId == cat.id }
+                                        if (entries.isEmpty()) {
+                                            Text("—", color = Color(0xFF888888), fontSize = 10.sp)
+                                        } else entries.forEach { lesson ->
+                                            Text("From", color = HifzColors.Emerald700, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                            Text("${lesson.fromSurah.ifBlank { "-" }} · ${lesson.fromAyah ?: "-"}", color = HifzColors.Emerald700, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                                            Text("Page ${lesson.fromPage ?: "-"}", color = HifzColors.Emerald700, fontSize = 8.sp)
+                                            Spacer(Modifier.height(4.dp))
+                                            Text("To", color = HifzColors.Emerald700, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                            Text(if (lesson.endedAt != null) "${lesson.toSurah.ifBlank { "-" }} · ${lesson.toAyah ?: "-"}" else "Not completed", color = Color(0xFF555555), fontSize = 10.sp, textAlign = TextAlign.Center)
+                                            Text("Page ${if (lesson.endedAt != null) lesson.toPage ?: "-" else "-"}", color = HifzColors.Emerald700, fontSize = 8.sp)
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
