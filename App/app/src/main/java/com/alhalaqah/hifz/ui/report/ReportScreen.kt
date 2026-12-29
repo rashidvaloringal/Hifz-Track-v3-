@@ -240,6 +240,7 @@ fun ReportScreen(
                 HorizontalDivider(color = HifzColors.Emerald600, thickness = 2.dp)
                 Spacer(Modifier.height(10.dp))
 
+                // Keep the on-screen report metadata arrangement aligned with the exported PDF.
                 Row(
                     Modifier.fillMaxWidth().background(Color(0xFFF7F7F4), RoundedCornerShape(6.dp)).border(1.dp, Color(0xFFDDDDDD), RoundedCornerShape(6.dp)).padding(10.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
