@@ -19,6 +19,9 @@ import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -170,7 +173,7 @@ private fun HifzMainScreen(app: HifzTrackApp, vm: HifzViewModel) {
     val layoutDir = if (isArabicUi) LayoutDirection.Rtl else LayoutDirection.Ltr
 
     CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
-        Box(modifier = Modifier.fillMaxSize().background(HifzColors.AppBg)) {
+        Box(modifier = Modifier.fillMaxSize().background(HifzColors.AppBg).then(if (state.fullscreen) Modifier else Modifier.windowInsetsPadding(WindowInsets.systemBars))) {
             if (!state.ready) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -284,16 +287,6 @@ private fun HifzMainScreen(app: HifzTrackApp, vm: HifzViewModel) {
                                         .border(1.dp, HifzColors.Gold500, RoundedCornerShape(8.dp)),
                                     contentAlignment = Alignment.Center
                                 ) { Text("📖", fontSize = 14.sp) }
-                                Text(
-                                    text = state.settings.institution.name.ifBlank { "Al-Halaqah" },
-                                    color = HifzColors.Gold400,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(end = 4.dp)
-                                )
-
                                 // Page indicator
                                 PillChip(state.rightPageNum.toString(), highlight = true) { pageJumpOpen = true }
 
