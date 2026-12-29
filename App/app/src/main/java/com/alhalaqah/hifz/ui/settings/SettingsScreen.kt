@@ -104,15 +104,21 @@ fun SettingsScreen(
     val accent = Color(0xFF08745A)
     val categoryDescriptions = mapOf(
         SettingsTab.STUDENTS to "Manage student profiles, photos and classes",
-        SettingsTab.READER to "Mushaf, Arabic font size, page view and zoom",
-        SettingsTab.INSTITUTION to "College name, logo details, teacher and department",
-        SettingsTab.CATEGORIES to "New lesson, Juz and old lesson categories",
-        SettingsTab.REPORT to "Report layout, PDF design, dates and signatures",
-        SettingsTab.AUDIO to "Offline recitation and audio player settings",
-        SettingsTab.DATA to "Backup, restore, import, export and storage",
-        SettingsTab.LANGUAGE to "Choose the app display language",
-        SettingsTab.ABOUT to "App information, version and credits"
+        SettingsTab.READER to "Mushaf appearance, Arabic text size and page zoom",
+        SettingsTab.INSTITUTION to "Institution identity, contact details and signatures",
+        SettingsTab.CATEGORIES to "Lesson types, labels and memorisation markers",
+        SettingsTab.REPORT to "Report design, PDF layout, date format and signatures",
+        SettingsTab.AUDIO to "Offline recitation, playback and audio preferences",
+        SettingsTab.DATA to "Persistent storage, backup, restore and data transfer",
+        SettingsTab.LANGUAGE to "App language and display preferences",
+        SettingsTab.ABOUT to "App version, information and acknowledgements"
     )
+    var settingsQuery by remember { mutableStateOf("") }
+    val visibleTabs = SettingsTab.entries.filter { tab ->
+        settingsQuery.isBlank() ||
+            stringResource(tab.labelRes).contains(settingsQuery, ignoreCase = true) ||
+            categoryDescriptions[tab].orEmpty().contains(settingsQuery, ignoreCase = true)
+    }
 
     Column(Modifier.fillMaxSize().background(pageBg)) {
         Row(
@@ -159,8 +165,34 @@ fun SettingsScreen(
                     color = muted,
                     fontSize = 13.sp
                 )
-                Spacer(Modifier.height(2.dp))
-                SettingsTab.entries.forEach { tab ->
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = settingsQuery,
+                    onValueChange = { settingsQuery = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    placeholder = { Text("Search settings", color = muted, fontSize = 13.sp) },
+                    leadingIcon = { Text("⌕", color = accent, fontSize = 22.sp) },
+                    trailingIcon = {
+                        if (settingsQuery.isNotBlank()) {
+                            TextButton(onClick = { settingsQuery = "" }) { Text("Clear", color = accent) }
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = accent,
+                        unfocusedBorderColor = Color(0xFFD7E3DC),
+                        focusedTextColor = ink,
+                        unfocusedTextColor = ink,
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White
+                    )
+                )
+                Spacer(Modifier.height(4.dp))
+                if (visibleTabs.isEmpty()) {
+                    Text("No settings found", color = muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 18.dp))
+                }
+                visibleTabs.forEach { tab ->
                     Row(
                         Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
@@ -176,7 +208,7 @@ fun SettingsScreen(
                                 .background(Color(0xFFE8F3EE)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(tab.icon, fontSize = 21.sp)
+                            Text(tab.icon, fontSize = 19.sp, color = accent, fontWeight = FontWeight.SemiBold)
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
@@ -333,10 +365,16 @@ private fun SettingsTabContent(
                         Text(stringResource(R.string.quran_font_size), color = HifzColors.Text1, fontWeight = FontWeight.Bold)
                         Text("${(fontScale * 100).roundToInt()}%", color = HifzColors.Gold400, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     }
+                    Text(
+                        "Increase the Mushaf Arabic text size. Very large values may need a wider page view.",
+                        color = HifzColors.Text3,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp
+                    )
                     Slider(
                         value = fontScale,
                         onValueChange = { fontScale = it },
-                        valueRange = 0.90f..1.50f,
+                        valueRange = 0.90f..1.70f,
                         onValueChangeFinished = { vm.updateSettings({ s -> s.copy(reader = s.reader.copy(fontScale = fontScale)) }, "Font size saved") },
                         colors = SliderDefaults.colors(thumbColor = HifzColors.Gold500, activeTrackColor = HifzColors.Gold500)
                     )
