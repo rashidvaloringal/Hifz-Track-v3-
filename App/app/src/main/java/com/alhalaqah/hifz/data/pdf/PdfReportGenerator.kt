@@ -126,8 +126,8 @@ object PdfReportGenerator {
                     val maxEntries = categories.maxOfOrNull { category ->
                         dayLessons.count { it.categoryId == category.id }
                     }?.coerceAtLeast(1) ?: 1
-                    val entryHeight = 66f
-                    val rowHeight = maxOf(76f, 10f + maxEntries * entryHeight)
+                    val entryHeight = 82f
+                    val rowHeight = maxOf(88f, 12f + maxEntries * entryHeight)
                     if (y + rowHeight > PAGE_H - 48f) {
                         drawFooter(canvas, pageNo)
                         doc.finishPage(page)
@@ -150,12 +150,15 @@ object PdfReportGenerator {
                                 val to = if (lesson.endedAt != null) {
                                     lesson.toSurah.ifBlank { "-" } + (lesson.toAyah?.let { " · $it" } ?: "")
                                 } else "Not completed"
-                                drawCellText(canvas, "From", left, top, catWidth, 10f, 7.5f, emerald, true)
-                                drawCellText(canvas, from, left, top + 10f, catWidth, 13f, 8.5f, dark, true)
-                                drawCellText(canvas, "Page ${lesson.fromPage ?: "-"}", left, top + 23f, catWidth, 11f, 7.5f, emerald, false)
-                                drawCellText(canvas, "To", left, top + 34f, catWidth, 10f, 7.5f, emerald, true)
-                                drawCellText(canvas, to, left, top + 44f, catWidth, 13f, 8.5f, dark, false)
-                                drawCellText(canvas, "Page ${if (lesson.endedAt != null) lesson.toPage ?: "-" else "-"}", left, top + 57f, catWidth, 9f, 7.2f, emerald, false)
+                                // Give each line its own vertical breathing room. The old
+                                // 66pt slot was too tight for Arabic category labels and
+                                // caused the From/To entries to visually collide in PDF viewers.
+                                drawCellText(canvas, "From", left, top, catWidth, 12f, 7.5f, emerald, true)
+                                drawCellText(canvas, from, left, top + 12f, catWidth, 16f, 8.5f, dark, true)
+                                drawCellText(canvas, "Page ${lesson.fromPage ?: "-"}", left, top + 28f, catWidth, 12f, 7.5f, emerald, false)
+                                drawCellText(canvas, "To", left, top + 40f, catWidth, 12f, 7.5f, emerald, true)
+                                drawCellText(canvas, to, left, top + 52f, catWidth, 16f, 8.5f, dark, false)
+                                drawCellText(canvas, "Page ${if (lesson.endedAt != null) lesson.toPage ?: "-" else "-"}", left, top + 68f, catWidth, 12f, 7.2f, emerald, false)
                             }
                         }
                     }
@@ -168,8 +171,9 @@ object PdfReportGenerator {
                 }
             }
 
-            // Summary block
-            if (y + 84f > PAGE_H - 48f) {
+            // Summary: use a clear two-column grid so labels remain legible
+            // on phone PDF viewers and match the report preview hierarchy.
+            if (y + 148f > PAGE_H - 48f) {
                 drawFooter(canvas, pageNo)
                 doc.finishPage(page)
                 pageNo++
@@ -177,10 +181,12 @@ object PdfReportGenerator {
                 canvas = page.canvas
                 y = 52f
             }
-            y += 10f
-            y = drawText(canvas, "SUMMARY", y, 11f, emerald, true)
-            y += 6f
-            val tileW = (MARGIN_R - MARGIN_L - 18f) / 4f
+            y += 12f
+            y = drawText(canvas, "SUMMARY", y, 12f, emerald, true)
+            y += 8f
+            val tileGap = 10f
+            val tileW = (CONTENT_W - tileGap) / 2f
+            val tileH = 48f
             val metrics = listOf(
                 "LESSONS" to summary.lessons.toString(),
                 "PAGES" to summary.pages.toString(),
@@ -188,19 +194,22 @@ object PdfReportGenerator {
                 "TAJWEED" to summary.tajweed.toString()
             )
             metrics.forEachIndexed { i, (label, value) ->
-                val left = MARGIN_L + i * (tileW + 6f)
-                canvas.drawRoundRect(left, y, left + tileW, y + 44f, 6f, 6f, boxPaint)
-                canvas.drawRoundRect(left, y, left + tileW, y + 44f, 6f, 6f, borderPaint)
+                val col = i % 2
+                val row = i / 2
+                val left = MARGIN_L + col * (tileW + tileGap)
+                val top = y + row * (tileH + 8f)
+                canvas.drawRoundRect(left, top, left + tileW, top + tileH, 7f, 7f, boxPaint)
+                canvas.drawRoundRect(left, top, left + tileW, top + tileH, 7f, 7f, borderPaint)
                 val vp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = emerald; textSize = 15f; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD
+                    color = emerald; textSize = 18f; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD
                 }
                 val lp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = muted; textSize = 7.5f; textAlign = Paint.Align.CENTER
+                    color = muted; textSize = 8.5f; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD
                 }
-                canvas.drawText(value, left + tileW / 2f, y + 21f, vp)
-                canvas.drawText(label, left + tileW / 2f, y + 35f, lp)
+                canvas.drawText(value, left + tileW / 2f, top + 23f, vp)
+                canvas.drawText(label, left + tileW / 2f, top + 39f, lp)
             }
-            y += 62f
+            y += tileH * 2f + 20f
 
             // Signature block
             if (settings.report.teacherSignature) {
