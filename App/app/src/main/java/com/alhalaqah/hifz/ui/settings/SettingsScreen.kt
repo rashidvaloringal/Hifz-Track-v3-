@@ -92,88 +92,126 @@ fun SettingsScreen(
     onExportJson: () -> Unit,
     onImportJson: () -> Unit
 ) {
-    var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
+    // STUDENTS is the general Settings entry point. Open a clear category
+    // directory first; deep links to other categories still open directly.
+    var activeTab by remember(initialTab) {
+        mutableStateOf(if (initialTab == SettingsTab.STUDENTS) null else initialTab)
+    }
+    val pageBg = Color(0xFFF4F7F5)
+    val cardBg = Color(0xFFFFFFFF)
+    val ink = Color(0xFF153B31)
+    val muted = Color(0xFF687A73)
+    val accent = Color(0xFF08745A)
+    val categoryDescriptions = mapOf(
+        SettingsTab.STUDENTS to "Manage student profiles, photos and classes",
+        SettingsTab.READER to "Mushaf, Arabic font size, page view and zoom",
+        SettingsTab.INSTITUTION to "College name, logo details, teacher and department",
+        SettingsTab.CATEGORIES to "New lesson, Juz and old lesson categories",
+        SettingsTab.REPORT to "Report layout, PDF design, dates and signatures",
+        SettingsTab.AUDIO to "Offline recitation and audio player settings",
+        SettingsTab.DATA to "Backup, restore, import, export and storage",
+        SettingsTab.LANGUAGE to "Choose the app display language",
+        SettingsTab.ABOUT to "App information, version and credits"
+    )
 
-    Column(modifier = Modifier.fillMaxSize().background(HifzColors.AppBg)) {
-        // Header
+    Column(Modifier.fillMaxSize().background(pageBg)) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(58.dp)
-                .background(HifzColors.Surface1)
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            Modifier.fillMaxWidth().background(Color(0xFF064B3A)).padding(horizontal = 18.dp, vertical = 15.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                text = stringResource(activeTab.labelRes),
-                color = HifzColors.Text1,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold
+                text = if (activeTab == null) "⚙" else "‹",
+                color = Color.White,
+                fontSize = 28.sp,
+                modifier = Modifier.clickable {
+                    if (activeTab == null) onClose() else activeTab = null
+                }
             )
-            OutlinedButton(
-                onClick = onClose,
-                shape = RoundedCornerShape(9.dp)
-            ) {
-                Text(stringResource(R.string.back), color = HifzColors.Text1, fontSize = 12.sp)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    if (activeTab == null) "Settings" else stringResource(activeTab!!.labelRes),
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    if (activeTab == null) "Personalise and manage your Hifz app" else "Configure this section",
+                    color = Color(0xFFD6E9E1),
+                    fontSize = 11.sp
+                )
+            }
+            if (activeTab != null) {
+                TextButton(onClick = { activeTab = null }) {
+                    Text("All settings", color = Color(0xFFE6D3A1), fontWeight = FontWeight.SemiBold)
+                }
             }
         }
-        HorizontalDivider(color = HifzColors.Border1)
 
-        // Responsive layout: sidebar on wide tablets (>=900dp), vertical scrollable list on narrow screens
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val isWide = maxWidth >= 900.dp
-            if (isWide) {
-                Row(modifier = Modifier.fillMaxSize()) {
-                    Column(
-                        modifier = Modifier
-                            .width(240.dp)
-                            .fillMaxHeight()
-                            .background(HifzColors.Surface1)
-                            .verticalScroll(rememberScrollState())
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+        if (activeTab == null) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Manage your app", color = ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "Choose a section below. Your existing settings and tools remain available.",
+                    color = muted,
+                    fontSize = 13.sp
+                )
+                Spacer(Modifier.height(2.dp))
+                SettingsTab.entries.forEach { tab ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(cardBg)
+                            .border(1.dp, Color(0xFFE0E9E4), RoundedCornerShape(16.dp))
+                            .clickable { activeTab = tab }
+                            .padding(horizontal = 14.dp, vertical = 15.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(13.dp)
                     ) {
-                        SettingsTab.entries.forEach { tab ->
-                            SettingsTabRow(tab, activeTab == tab) { activeTab = tab }
+                        Box(
+                            Modifier.size(44.dp).clip(RoundedCornerShape(13.dp))
+                                .background(Color(0xFFE8F3EE)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(tab.icon, fontSize = 21.sp)
                         }
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .verticalScroll(rememberScrollState())
-                            .padding(24.dp)
-                    ) {
-                        SettingsTabContent(activeTab, state, vm, onAddStudent, onEditStudent, onPickPersistentFolder, onExportJson, onImportJson, onClose)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                stringResource(tab.labelRes),
+                                color = ink,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                categoryDescriptions[tab].orEmpty(),
+                                color = muted,
+                                fontSize = 11.sp,
+                                lineHeight = 15.sp
+                            )
+                        }
+                        Text("›", color = accent, fontSize = 26.sp, fontWeight = FontWeight.Medium)
                     }
                 }
-            } else {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 220.dp)
-                            .background(HifzColors.Surface1)
-                            .verticalScroll(rememberScrollState())
-                            .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        SettingsTab.entries.forEach { tab ->
-                            SettingsTabRow(tab, activeTab == tab) { activeTab = tab }
-                        }
-                    }
-                    HorizontalDivider(color = HifzColors.Border1)
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState())
-                            .padding(16.dp)
-                    ) {
-                        SettingsTabContent(activeTab, state, vm, onAddStudent, onEditStudent, onPickPersistentFolder, onExportJson, onImportJson, onClose)
-                    }
-                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Al-Halaqah · Hifz Track",
+                    color = muted,
+                    fontSize = 11.sp,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    textAlign = TextAlign.Center
+                )
+            }
+        } else {
+            Column(
+                Modifier.fillMaxSize().background(HifzColors.AppBg).verticalScroll(rememberScrollState()).padding(16.dp)
+            ) {
+                SettingsTabContent(
+                    activeTab!!, state, vm, onAddStudent, onEditStudent,
+                    onPickPersistentFolder, onExportJson, onImportJson, onClose
+                )
             }
         }
     }
