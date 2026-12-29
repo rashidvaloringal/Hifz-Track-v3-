@@ -282,11 +282,6 @@ private fun HifzMainScreen(app: HifzTrackApp, vm: HifzViewModel) {
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 SmallIconBtn("☰") { scope.launch { drawerState.open() } }
-                                Box(
-                                    Modifier.size(30.dp).background(HifzColors.Emerald700, RoundedCornerShape(8.dp))
-                                        .border(1.dp, HifzColors.Gold500, RoundedCornerShape(8.dp)),
-                                    contentAlignment = Alignment.Center
-                                ) { Text("📖", fontSize = 14.sp) }
                                 // Page indicator
                                 PillChip(state.rightPageNum.toString(), highlight = true) { pageJumpOpen = true }
 
@@ -457,24 +452,9 @@ private fun HifzMainScreen(app: HifzTrackApp, vm: HifzViewModel) {
                             }
                         }
 
-                        // Page nav bar & Bottom tool dock (hidden in fullscreen)
+                        // Bottom tool dock with page navigation (hidden in fullscreen).
+                        // Navigation lives in the lower dock so the Mushaf stage gets more height.
                         if (!state.fullscreen) {
-                            HorizontalDivider(color = HifzColors.Border1)
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(42.dp)
-                                        .background(HifzColors.Surface1)
-                                        .padding(horizontal = 10.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    PillChip("›  ${stringResource(R.string.prev_page)}") { vm.prevPage() }
-                                    Text(stringResource(R.string.swipe_hint), color = HifzColors.Text3, fontSize = 10.sp)
-                                    PillChip("${stringResource(R.string.next_page)}  ‹") { vm.nextPage() }
-                                }
-                            }
                             HorizontalDivider(color = HifzColors.Border1)
 
                             // Bottom Dock
@@ -488,6 +468,7 @@ private fun HifzMainScreen(app: HifzTrackApp, vm: HifzViewModel) {
                                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                PillChip("›") { vm.prevPage() }
                                 Box {
                                     DockButton(
                                         text = "${state.currentTool.icon} ${state.currentTool.label} ▼",
@@ -522,6 +503,7 @@ private fun HifzMainScreen(app: HifzTrackApp, vm: HifzViewModel) {
                                         DropdownMenuItem(text = { Text("⚙️  ${stringResource(R.string.all_settings)}") }, onClick = { moreMenuOpen = false; settingsInitialTab = SettingsTab.READER; settingsOpen = true })
                                     }
                                 }
+                                PillChip("‹") { vm.nextPage() }
                             }
                         }
                     }
