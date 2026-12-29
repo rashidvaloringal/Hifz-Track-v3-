@@ -186,7 +186,8 @@ data class AppSettings(
     ),
     val report: ReportSettings = ReportSettings(),
     val audio: AudioSettings = AudioSettings(),
-    val language: String = "en"
+    val language: String = "en",
+    val darkMode: Boolean = true
 )
 
 /* ===== Backup JSON Payload (100% compatible with legacy Al-Halaqah backups) ===== */
