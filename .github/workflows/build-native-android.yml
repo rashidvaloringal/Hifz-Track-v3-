@@ -7,6 +7,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,34 +26,64 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Set up Python for QCF font conversion
+      - name: Set up Python for one-time QCF font conversion
+        if: ${{ hashFiles('App/app/src/main/assets/fonts/qcf-v1/p604.ttf') == '' }}
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Pull all 604 QCF V1 fonts from main branch & convert WOFF2 -> TTF
+      - name: Prepare QCF V1 fonts (convert only when not already committed)
+        shell: bash
         run: |
-          set -e
-          mkdir -p App/app/src/main/assets/fonts/qcf-v1
-          # Try fetching fonts from origin/main (or integration-mainline if stored there)
-          if git rev-parse --verify origin/main >/dev/null 2>&1; then
-            if git ls-tree -r --name-only origin/main | grep -q "www/fonts/qcf-v1/p604.woff2"; then
-              echo "Found 604 QCF V1 fonts in origin/main"
-              git checkout origin/main -- www/fonts/qcf-v1
-              cp -n www/fonts/qcf-v1/*.woff2 App/app/src/main/assets/fonts/qcf-v1/ || true
-              rm -rf www/fonts/qcf-v1
-            fi
+          set -euo pipefail
+          FONT_DIR="App/app/src/main/assets/fonts/qcf-v1"
+          mkdir -p "$FONT_DIR"
+          TTF_COUNT=$(find "$FONT_DIR" -maxdepth 1 -type f -name 'p*.ttf' | wc -l)
+          if [ "$TTF_COUNT" -eq 604 ] && [ -f "$FONT_DIR/p604.ttf" ]; then
+            echo "All 604 pre-converted QCF fonts are already in the repository; skipping download and conversion."
+            exit 0
           fi
-          COUNT=$(ls -1 App/app/src/main/assets/fonts/qcf-v1/*.woff2 2>/dev/null | wc -l || true)
-          echo "WOFF2 font count: $COUNT"
 
+          echo "QCF TTF assets are incomplete ($TTF_COUNT/604). Preparing them once."
+          if ! git ls-tree -r --name-only origin/main | grep -q '^www/fonts/qcf-v1/p604.woff2$'; then
+            echo "The main branch does not contain the complete QCF font set." >&2
+            exit 1
+          fi
+          mkdir -p www/fonts/qcf-v1
+          git checkout origin/main -- www/fonts/qcf-v1
+          cp www/fonts/qcf-v1/*.woff2 "$FONT_DIR/"
           pip install --quiet fonttools brotli
-          python3 App/scripts/convert_woff2_to_ttf.py App/app/src/main/assets/fonts/qcf-v1
+          python3 App/scripts/convert_woff2_to_ttf.py "$FONT_DIR"
 
-          TTF_COUNT=$(ls -1 App/app/src/main/assets/fonts/qcf-v1/*.ttf 2>/dev/null | wc -l || true)
-          echo "Converted TTF font count: $TTF_COUNT"
-          # Remove .woff2 files before packaging so APK stays lean
-          rm -f App/app/src/main/assets/fonts/qcf-v1/*.woff2
+          TTF_COUNT=$(find "$FONT_DIR" -maxdepth 1 -type f -name 'p*.ttf' | wc -l)
+          if [ "$TTF_COUNT" -ne 604 ] || [ ! -f "$FONT_DIR/p604.ttf" ]; then
+            echo "Expected 604 converted QCF TTF files, found $TTF_COUNT." >&2
+            exit 1
+          fi
+          rm -f "$FONT_DIR"/*.woff2
+          rm -rf www/fonts/qcf-v1
+          echo "Verified all 604 QCF fonts. They will be committed to native-android for future builds."
+
+      - name: Persist pre-converted QCF fonts in native-android branch
+        if: github.ref == 'refs/heads/native-android'
+        shell: bash
+        run: |
+          set -euo pipefail
+          FONT_DIR="App/app/src/main/assets/fonts/qcf-v1"
+          TTF_COUNT=$(find "$FONT_DIR" -maxdepth 1 -type f -name 'p*.ttf' | wc -l)
+          if [ "$TTF_COUNT" -ne 604 ] || [ ! -f "$FONT_DIR/p604.ttf" ]; then
+            echo "Skipping font persistence: expected 604 TTF files, found $TTF_COUNT."
+            exit 1
+          fi
+          if git ls-files --error-unmatch "$FONT_DIR/p604.ttf" >/dev/null 2>&1; then
+            echo "Pre-converted QCF fonts are already tracked; no commit needed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$FONT_DIR"
+          git commit -m "Store pre-converted QCF V1 font assets [skip ci]"
+          git push origin HEAD:native-android
 
       - name: Download UI script fonts (Amiri, Inter, Noto Sans Malayalam)
         run: |
