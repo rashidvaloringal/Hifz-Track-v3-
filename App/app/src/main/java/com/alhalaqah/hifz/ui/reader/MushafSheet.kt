@@ -335,6 +335,9 @@ private fun WordCell(
 
     Box(
         modifier = modifier
+            // Reserve a small gutter before clipping so Arabic glyph side-bearings
+            // (especially IndoPak font forms) are not cut at the start/end.
+            .padding(horizontal = 2.dp)
             .clip(RoundedCornerShape(3.dp))
             .background(bgColor)
             .clickable(onClick = onClick)
