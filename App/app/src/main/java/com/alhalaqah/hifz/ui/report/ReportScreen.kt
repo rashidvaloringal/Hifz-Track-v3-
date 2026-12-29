@@ -1,5 +1,6 @@
 package com.alhalaqah.hifz.ui.report
 
+import android.app.DatePickerDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -59,6 +60,17 @@ fun ReportScreen(
     var stuMenuOpen by remember { mutableStateOf(false) }
     var rangeMenuOpen by remember { mutableStateOf(false) }
     var pendingPdf by remember { mutableStateOf<ByteArray?>(null) }
+
+    fun chooseDate(current: String, onSelected: (String) -> Unit) {
+        val parts = current.split("-")
+        val cal = Calendar.getInstance()
+        val year = parts.getOrNull(0)?.toIntOrNull() ?: cal.get(Calendar.YEAR)
+        val month = (parts.getOrNull(1)?.toIntOrNull() ?: (cal.get(Calendar.MONTH) + 1)) - 1
+        val day = parts.getOrNull(2)?.toIntOrNull() ?: cal.get(Calendar.DAY_OF_MONTH)
+        DatePickerDialog(context, { _, y, m, d ->
+            onSelected(String.format("%04d-%02d-%02d", y, m + 1, d))
+        }, year, month, day).show()
+    }
 
     val savePdfLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf")
@@ -157,6 +169,15 @@ fun ReportScreen(
                     DropdownMenuItem(text = { Text(stringResource(R.string.current_week)) }, onClick = { selectedRange = "week"; rangeMenuOpen = false })
                     DropdownMenuItem(text = { Text(stringResource(R.string.custom_range)) }, onClick = { selectedRange = "custom"; rangeMenuOpen = false })
                     DropdownMenuItem(text = { Text(stringResource(R.string.all_records)) }, onClick = { selectedRange = "all"; rangeMenuOpen = false })
+                }
+            }
+
+            if (selectedRange == "custom") {
+                OutlinedButton(onClick = { chooseDate(fromDate) { fromDate = it } }) {
+                    Text("From: " + QuranConstants.formatDate(fromDate, state.settings.report.dateFormat))
+                }
+                OutlinedButton(onClick = { chooseDate(toDate) { toDate = it } }) {
+                    Text("To: " + QuranConstants.formatDate(toDate, state.settings.report.dateFormat))
                 }
             }
 
