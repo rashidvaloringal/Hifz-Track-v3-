@@ -184,32 +184,51 @@ object PdfReportGenerator {
             y += 12f
             y = drawText(canvas, "SUMMARY", y, 12f, emerald, true)
             y += 8f
-            val tileGap = 10f
-            val tileW = (CONTENT_W - tileGap) / 2f
-            val tileH = 48f
             val metrics = listOf(
                 "LESSONS" to summary.lessons.toString(),
                 "PAGES" to summary.pages.toString(),
                 "GHALAT" to summary.ghalat.toString(),
                 "TAJWEED" to summary.tajweed.toString()
             )
-            metrics.forEachIndexed { i, (label, value) ->
-                val col = i % 2
-                val row = i / 2
-                val left = MARGIN_L + col * (tileW + tileGap)
-                val top = y + row * (tileH + 8f)
-                canvas.drawRoundRect(left, top, left + tileW, top + tileH, 7f, 7f, boxPaint)
-                canvas.drawRoundRect(left, top, left + tileW, top + tileH, 7f, 7f, borderPaint)
-                val vp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = emerald; textSize = 18f; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD
+            if (settings.report.layoutStyle == "classic") {
+                val tileGap = 6f
+                val tileW = (CONTENT_W - tileGap * 3f) / 4f
+                metrics.forEachIndexed { i, (label, value) ->
+                    val left = MARGIN_L + i * (tileW + tileGap)
+                    canvas.drawRoundRect(left, y, left + tileW, y + 48f, 6f, 6f, boxPaint)
+                    canvas.drawRoundRect(left, y, left + tileW, y + 48f, 6f, 6f, borderPaint)
+                    val vp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = emerald; textSize = 16f; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD
+                    }
+                    val lp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = muted; textSize = 7.5f; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD
+                    }
+                    canvas.drawText(value, left + tileW / 2f, y + 23f, vp)
+                    canvas.drawText(label, left + tileW / 2f, y + 39f, lp)
                 }
-                val lp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = muted; textSize = 8.5f; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD
+                y += 62f
+            } else {
+                val tileGap = 10f
+                val tileW = (CONTENT_W - tileGap) / 2f
+                val tileH = 48f
+                metrics.forEachIndexed { i, (label, value) ->
+                    val col = i % 2
+                    val row = i / 2
+                    val left = MARGIN_L + col * (tileW + tileGap)
+                    val top = y + row * (tileH + 8f)
+                    canvas.drawRoundRect(left, top, left + tileW, top + tileH, 7f, 7f, boxPaint)
+                    canvas.drawRoundRect(left, top, left + tileW, top + tileH, 7f, 7f, borderPaint)
+                    val vp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = emerald; textSize = 18f; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD
+                    }
+                    val lp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = muted; textSize = 8.5f; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD
+                    }
+                    canvas.drawText(value, left + tileW / 2f, top + 23f, vp)
+                    canvas.drawText(label, left + tileW / 2f, top + 39f, lp)
                 }
-                canvas.drawText(value, left + tileW / 2f, top + 23f, vp)
-                canvas.drawText(label, left + tileW / 2f, top + 39f, lp)
+                y += tileH * 2f + 20f
             }
-            y += tileH * 2f + 20f
 
             // Signature block
             if (settings.report.teacherSignature) {
