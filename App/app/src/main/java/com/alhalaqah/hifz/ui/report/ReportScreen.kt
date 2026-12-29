@@ -311,14 +311,23 @@ fun ReportScreen(
                 Spacer(Modifier.height(7.dp))
                 HorizontalDivider(color = Color(0xFFD7E2DC), thickness = 1.dp)
                 Spacer(Modifier.height(10.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state.settings.report.layoutStyle == "classic") {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         SummaryTile("Lessons", filteredLessons.size.toString(), Modifier.weight(1f))
                         SummaryTile("Pages", pagesCount.toString(), Modifier.weight(1f))
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SummaryTile("Ghalat", filteredMarks.count { it.type == "ghalat" }.toString(), Modifier.weight(1f))
                         SummaryTile("Tajweed", filteredMarks.count { it.type == "tajweed" }.toString(), Modifier.weight(1f))
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SummaryTile("Lessons", filteredLessons.size.toString(), Modifier.weight(1f))
+                            SummaryTile("Pages", pagesCount.toString(), Modifier.weight(1f))
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SummaryTile("Ghalat", filteredMarks.count { it.type == "ghalat" }.toString(), Modifier.weight(1f))
+                            SummaryTile("Tajweed", filteredMarks.count { it.type == "tajweed" }.toString(), Modifier.weight(1f))
+                        }
                     }
                 }
 
