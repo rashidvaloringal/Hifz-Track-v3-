@@ -8,6 +8,8 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -226,11 +228,7 @@ fun MushafSheet(
                                 }
                                 "ayah" -> {
                                     val centered = lineMeta.isCentered || words.size <= 5
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = if (centered) Arrangement.Center else Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
+                                    MushafWordLine(centered = centered) {
                                         for (w in words) {
                                             val displayText = if (isIndoPak) {
                                                 w.dkIndopak.ifBlank { w.indopak.ifBlank { w.uthmani } }
@@ -306,6 +304,48 @@ fun MushafSheet(
                 onStrokeEnd = { pts -> onStrokeFinished(side, pageNum, pencilErasing, pts) },
                 modifier = Modifier.fillMaxSize()
             )
+        }
+    }
+}
+
+@Composable
+private fun MushafWordLine(
+    centered: Boolean,
+    content: @Composable () -> Unit
+) {
+    // Measure each Arabic word at its natural glyph width. A normal Row gives
+    // each later child only the remaining width, which can clip QCF glyphs.
+    // This mirrors the web reader's inline word layout and space-between rule.
+    Layout(
+        content = content,
+        modifier = Modifier.fillMaxWidth()
+    ) { measurables, constraints ->
+        val naturalConstraints = Constraints(
+            minWidth = 0,
+            maxWidth = Constraints.Infinity,
+            minHeight = 0,
+            maxHeight = Constraints.Infinity
+        )
+        val placeables = measurables.map { it.measure(naturalConstraints) }
+        val totalWidth = placeables.sumOf { it.width }
+        val availableWidth = constraints.maxWidth
+        val freeWidth = (availableWidth - totalWidth).coerceAtLeast(0)
+        val gap = if (!centered && placeables.size > 1) {
+            freeWidth / (placeables.size - 1)
+        } else 0
+        val contentWidth = if (centered) {
+            totalWidth.coerceAtMost(availableWidth)
+        } else {
+            availableWidth
+        }
+        val contentHeight = constraints.maxHeight
+        layout(contentWidth, contentHeight) {
+            var x = if (centered) ((availableWidth - totalWidth) / 2).coerceAtLeast(0) else 0
+            placeables.forEach { placeable ->
+                val y = (contentHeight - placeable.height) / 2
+                placeable.placeRelative(x, y)
+                x += placeable.width + gap
+            }
         }
     }
 }
