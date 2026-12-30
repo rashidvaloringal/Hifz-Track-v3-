@@ -233,7 +233,11 @@ fun MushafSheet(
                                             val displayText = if (isIndoPak) {
                                                 w.dkIndopak.ifBlank { w.indopak.ifBlank { w.uthmani } }
                                             } else if (isQcf) {
-                                                w.qpcV1.ifBlank { w.uthmani }
+                                                // Quran Foundation QCF V1 uses page-font glyph codes
+                                                // (API word field: code_v1), not Unicode Uthmani text.
+                                                // Falling back to Uthmani inside a QCF line mixes two
+                                                // incompatible encodings and can produce missing/cut glyphs.
+                                                w.qpcV1
                                             } else {
                                                 w.uthmani
                                             }
