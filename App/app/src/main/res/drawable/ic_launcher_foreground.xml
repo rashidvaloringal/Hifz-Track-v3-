@@ -4,14 +4,23 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Open Quran icon in gold on emerald background -->
+    <!-- Larger, launcher-safe open Mushaf emblem -->
     <path
         android:fillColor="#DFBA73"
-        android:pathData="M34,34 C43,34 50,37 54,42 C58,37 65,34 74,34 L74,70 C65,70 58,73 54,77 C50,73 43,70 34,70 Z" />
+        android:pathData="M12,28 C26,21 41,24 54,34 C67,24 82,21 96,28 L96,82 C81,76 67,78 54,88 C41,78 27,76 12,82 Z" />
     <path
-        android:fillColor="#04211A"
-        android:pathData="M38,39 C45,39 50,41 53,45 L53,71 C49,68 44,66 38,66 Z" />
+        android:fillColor="#FFF8E8"
+        android:pathData="M18,34 C30,29 42,32 51,40 L51,79 C41,72 29,70 18,74 Z" />
     <path
-        android:fillColor="#04211A"
-        android:pathData="M70,39 C63,39 58,41 55,45 L55,71 C59,68 64,66 70,66 Z" />
+        android:fillColor="#FFF8E8"
+        android:pathData="M90,34 C78,29 66,32 57,40 L57,79 C67,72 79,70 90,74 Z" />
+    <path
+        android:fillColor="#B8860B"
+        android:pathData="M53,40 L55,40 L55,85 L53,85 Z" />
+    <path
+        android:fillColor="#006B54"
+        android:pathData="M26,43 C34,40 41,43 46,47 L46,51 C40,47 33,46 26,49 Z M26,55 C33,52 40,54 46,58 L46,62 C40,58 33,57 26,61 Z M62,47 C67,43 74,40 82,43 L82,49 C75,46 68,47 62,51 Z M62,58 C68,54 75,52 82,55 L82,61 C75,57 68,58 62,62 Z" />
+    <path
+        android:fillColor="#DFBA73"
+        android:pathData="M54,13 L57,20 L65,21 L59,26 L61,34 L54,30 L47,34 L49,26 L43,21 L51,20 Z" />
 </vector>
